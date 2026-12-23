@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
+import { TombolGoogle } from '@/components/ui/TombolGoogle'
 import { useToast } from '@/components/ui/Toast'
 
 export function MasukLayar() {
@@ -18,21 +18,12 @@ export function MasukLayar() {
         </p>
       </div>
       <div className="flex flex-col gap-3 pb-6">
-        <Button onClick={() => tampilkan('Login belum aktif di fondasi ini')}>
-          Lanjut dengan Google
+        <Button onClick={() => tampilkan('Masuk dengan email menyusul')}>
+          Masuk dengan email
         </Button>
-        <Button
-          varian="sekunder"
-          onClick={() => tampilkan('Kode email menyusul, tanpa OTP WhatsApp')}
-        >
-          Pakai kode email
-        </Button>
-        <Link href="/pratinjau" className="hl py-3 text-center text-tint">
-          Lihat komponen dasar
-        </Link>
-        <Link href="/hari-ini" className="sh py-2 text-center text-sek">
-          Buka kerangka layar
-        </Link>
+        <TombolGoogle
+          onClick={() => tampilkan('Login belum aktif di fondasi ini')}
+        />
       </div>
     </main>
   )

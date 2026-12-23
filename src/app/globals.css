@@ -118,6 +118,18 @@ html[data-teks='besar'] .hl {
   line-height: 24px;
 }
 
+.tombol-google {
+  border: 1px solid #747775;
+  background: #ffffff;
+  color: #1f1f1f;
+}
+
+html[data-tema='gelap'] .tombol-google {
+  border-color: #8e918f;
+  background: #131314;
+  color: #e3e3e3;
+}
+
 .squircle {
   border-radius: var(--radius-grup);
 }

@@ -15,7 +15,7 @@ Dokumen ini acuan kode. Acuan tampilan ada di `desain.md`. Acuan perilaku yang b
 | Styling | Tailwind CSS + `src/styles/tokens.css` | Token desain Serambi dipasang sekali sebagai CSS variable, Tailwind memetakannya. |
 | Database | Supabase PostgreSQL, region Singapura | Postgres penuh, login, dan Row Level Security dalam satu layanan. |
 | ORM | Drizzle | Tipe aman, migrasi berupa SQL biasa. |
-| Login | Supabase Auth: Google dan kode email | Gratis. OTP WhatsApp tidak masuk v1 karena belum ada dana implementasinya. |
+| Login | Supabase Auth: masuk dengan email, lalu Google | Gratis. OTP WhatsApp tidak masuk v1 karena belum ada dana implementasinya. |
 | PWA | Manifest bawaan Next.js + Serwist | Bisa dipasang di layar utama dan tetap terbuka saat sinyal lemah. |
 | Ikon | Phosphor | Sama dengan desain. |
 | Waktu salat | `adhan` (adhan-js) | Hitung maghrib per lokasi halaqah. |
@@ -52,7 +52,7 @@ serambi/
 │   │   ├── manifest.ts            web app manifest
 │   │   ├── sw.ts                  service worker (Serwist)
 │   │   ├── ~offline/page.tsx      halaman saat offline
-│   │   ├── masuk/page.tsx         login Google atau kode email
+│   │   ├── masuk/page.tsx         masuk dengan email, lalu Google
 │   │   ├── u/[token]/page.tsx     buka undangan dari tautan WA
 │   │   └── (app)/                 semua layar setelah login, punya tab bar
 │   │       ├── layout.tsx         tab bar dinamis
@@ -611,7 +611,7 @@ Semua action: validasi Zod, cek sesi, cek peran, lalu tulis. Kembalikan `{ ok: t
 
 1. Host membuat undangan, lalu membagikan `serambi.id/u/<token>` ke grup WA.
 2. Anggota membuka tautan. Halaman menampilkan nama halaqah, host, jadwal, dan tombol "Masuk halaqah".
-3. Kalau belum login: masuk dengan Google atau kode email. Setelah login, isi nama, pilih Ikhwan atau Akhwat, dan nomor WA kalau mau. Lalu kembali ke undangan. Kalau jenisnya sesuai `untuk` halaqah, langsung jadi anggota.
+3. Kalau belum login: masuk dengan email, atau lanjut dengan Google. Setelah login, isi nama, pilih Ikhwan atau Akhwat, dan nomor WA kalau mau. Lalu kembali ke undangan. Kalau jenisnya sesuai `untuk` halaqah, langsung jadi anggota.
 4. Jalur kedua: cari halaqah (hanya `publik` dan `tertutup`), kirim permintaan dengan pesan kenalan, lalu menunggu host menerima. Hasil cari hanya menampilkan halaqah campur dan halaqah yang sesuai jenis pengguna.
 
 Nomor WA di v1 hanya disimpan, tanpa verifikasi. OTP WhatsApp tidak dibangun di v1 karena belum ada dana implementasinya. Jangan memasang penyedia OTP WA.
@@ -638,7 +638,7 @@ Pekerjaan fondasi dipecah. Versi yang sedang dibangun sekarang adalah fondasi ta
 
 - Proyek Next.js, Tailwind, token desain, font Hanken Grotesk, komponen `ui/` dasar, tes, dan CI.
 - Supabase lokal dan produksi, skema bagian 4, RLS, fungsi bantu. Menyusul setelah fondasi tampilan.
-- Login Google dan kode email, halaman isi nama, lalu pilih Ikhwan atau Akhwat. Menyusul. OTP WhatsApp tidak termasuk.
+- Masuk dengan email, lalu Google, halaman isi nama, lalu pilih Ikhwan atau Akhwat. Menyusul. OTP WhatsApp tidak termasuk.
 - Seed: Haizum dan Ar-Rahmah sebagai halaqah ikhwan dengan `contohIkhwan`. Az-Zahra sebagai halaqah akhwat dengan `contohAkhwat`. Anggota seed memakai jenis yang sesuai halaqahnya.
 - Deploy ke Vercel paket gratis. Domain sendiri menyusul.
 

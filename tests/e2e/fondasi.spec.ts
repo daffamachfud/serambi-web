@@ -7,13 +7,31 @@ test('halaman masuk menampilkan fondasi tanpa OTP WhatsApp', async ({
   await expect(
     page.getByRole('heading', { name: 'Halaqah yang tenang' }),
   ).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: 'Lanjut dengan Google' }),
-  ).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: 'Pakai kode email' }),
-  ).toBeVisible()
+  const email = page.getByRole('button', { name: 'Masuk dengan email' })
+  const google = page.getByRole('button', { name: 'Lanjut dengan Google' })
+  await expect(email).toBeVisible()
+  await expect(google).toBeVisible()
+  await expect(google.locator('svg')).toBeVisible()
+  const kotakEmail = await email.boundingBox()
+  const kotakGoogle = await google.boundingBox()
+  expect(kotakEmail?.y ?? 0).toBeLessThan(kotakGoogle?.y ?? 0)
   await expect(page.getByText('OTP WhatsApp')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Lihat komponen dasar' })).toHaveCount(
+    0,
+  )
+  await expect(page.getByRole('link', { name: 'Buka kerangka layar' })).toHaveCount(
+    0,
+  )
+})
+
+test('halaman awal adalah layar masuk', async ({ page }) => {
+  await page.goto('/')
+  await expect(
+    page.getByRole('heading', { name: 'Halaqah yang tenang' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Masuk dengan email' }),
+  ).toBeVisible()
 })
 
 test('pratinjau komponen bisa dipakai', async ({ page }) => {

@@ -25,7 +25,7 @@ pnpm install
 pnpm dev
 ```
 
-Buka `http://localhost:3000`. Halaman masuk ada di `/masuk`, pratinjau komponen di `/pratinjau`.
+Buka `http://localhost:3000`. Halaman awal adalah layar masuk. Pratinjau komponen ada di `/pratinjau` untuk pengembangan.
 
 ## Perintah
 
