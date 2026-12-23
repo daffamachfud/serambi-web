@@ -10,6 +10,10 @@ Acuan desain tambahan ada di `docs/referensi/Serambi Apps.html` dan `docs/refere
 - `master_versi_1.0.0`: cabang rilis v1, menerima merge dari `development`
 - `master`: produksi utama
 
+CI hanya jalan untuk pull request dan push ke `master_versi_1.0.0` serta `master`. Merge ditahan kalau typecheck, lint, tes, cakupan, build, atau Playwright gagal.
+
+Hosting memakai Vercel paket gratis. Setelah CI lolos, push ke `master_versi_1.0.0` membuat preview, push ke `master` masuk produksi. CD membutuhkan secret GitHub `VERCEL_TOKEN`, `VERCEL_ORG_ID`, dan `VERCEL_PROJECT_ID`.
+
 Versi ini berisi arsitektur kode, token desain, komponen dasar, tes, dan CI. Login, database, dan OTP WhatsApp belum dipasang. OTP WhatsApp tidak masuk v1.
 
 ## Menjalankan
@@ -40,4 +44,4 @@ pnpm build
 - `src/components/ui` komponen dasar sesuai `docs/desain.md`
 - `src/app` rute Next.js
 - `tests/e2e` tes Playwright
-- `.github/workflows/ci.yml` CI
+- `.github/workflows/ci.yml` CI untuk merge ke cabang rilis

@@ -1,8 +1,14 @@
 name: CI
 
 on:
-  push:
   pull_request:
+    branches:
+      - master
+      - master_versi_1.0.0
+  push:
+    branches:
+      - master
+      - master_versi_1.0.0
 
 jobs:
   quality:

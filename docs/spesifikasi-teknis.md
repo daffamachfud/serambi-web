@@ -22,7 +22,7 @@ Dokumen ini acuan kode. Acuan tampilan ada di `desain.md`. Acuan perilaku yang b
 | Validasi | Zod | Setiap Server Action memvalidasi input. |
 | Tes | Vitest, Playwright | Logika domain wajib dites. Alur utama dites end to end. |
 | Pemantauan | Sentry | Menangkap error di produksi. |
-| Hosting | Vercel atau Cloudflare, domain sendiri | Online sejak pekan pertama. |
+| Hosting | Vercel paket gratis, domain sendiri menyusul | Online sejak pekan pertama. Produksi mengikuti cabang `master`. |
 
 Paket gratis Supabase menjeda proyek yang tidak aktif selama sepekan dan membatasi database 500 MB. Selama dipakai setiap hari, aman. Naik ke paket Pro kalau butuh backup harian.
 
@@ -640,7 +640,7 @@ Pekerjaan fondasi dipecah. Versi yang sedang dibangun sekarang adalah fondasi ta
 - Supabase lokal dan produksi, skema bagian 4, RLS, fungsi bantu. Menyusul setelah fondasi tampilan.
 - Login Google dan kode email, halaman isi nama, lalu pilih Ikhwan atau Akhwat. Menyusul. OTP WhatsApp tidak termasuk.
 - Seed: Haizum dan Ar-Rahmah sebagai halaqah ikhwan dengan `contohIkhwan`. Az-Zahra sebagai halaqah akhwat dengan `contohAkhwat`. Anggota seed memakai jenis yang sesuai halaqahnya.
-- Deploy ke domain.
+- Deploy ke Vercel paket gratis. Domain sendiri menyusul.
 
 Selesai kalau: bisa login di domain produksi, tes RLS membuktikan anggota tidak bisa membaca isian orang lain dan catatan host tentang dirinya.
 

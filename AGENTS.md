@@ -29,7 +29,8 @@ Kalau dokumen dan prototype berbeda, ikuti dokumen. Kalau dokumen dan permintaan
 - Serwist untuk service worker PWA
 - Ikon: Phosphor (`@phosphor-icons/react`)
 - Tes: Vitest untuk `src/lib/domain` dan komponen, cakupan kode lewat `pnpm test:coverage`, Playwright untuk alur UI
-- CI: GitHub Actions menjalankan typecheck, lint, tes, cakupan, build, dan Playwright
+- CI: GitHub Actions menjalankan typecheck, lint, tes, cakupan, build, dan Playwright saat pull request atau push ke `master_versi_1.0.0` dan `master`. Cabang `development` tidak menjalankan CI.
+- CD: setelah CI lolos, `master_versi_1.0.0` di-deploy sebagai preview Vercel, `master` di-deploy sebagai produksi Vercel. Paket gratis.
 - Paket: pnpm
 
 ## Perintah
@@ -48,7 +49,7 @@ pnpm db:migrate          # jalankan migrasi ke Supabase lokal
 pnpm db:seed             # isi data contoh (Haizum, Ar-Rahmah, Az-Zahra)
 ```
 
-Sebelum menyatakan tugas selesai, jalankan `pnpm typecheck`, `pnpm lint`, dan `pnpm test`. Semuanya harus lolos. CI di `.github/workflows/ci.yml` menjalankan pemeriksaan yang sama.
+Sebelum menyatakan tugas selesai, jalankan `pnpm typecheck`, `pnpm lint`, dan `pnpm test`. Semuanya harus lolos. CI di `.github/workflows/ci.yml` menjadi syarat merge ke `master_versi_1.0.0` dan `master`.
 
 OTP WhatsApp tidak dibangun di v1. Nomor WA boleh disimpan tanpa verifikasi.
 
