@@ -14,7 +14,9 @@ CI hanya jalan untuk pull request dan push ke `master_versi_1.0.0` serta `master
 
 Hosting memakai Vercel paket gratis. Setelah CI lolos, push ke `master_versi_1.0.0` membuat preview, push ke `master` masuk produksi. CD membutuhkan secret GitHub `VERCEL_TOKEN`, `VERCEL_ORG_ID`, dan `VERCEL_PROJECT_ID`.
 
-Versi ini berisi arsitektur kode, token desain, komponen dasar, tes, dan CI. Login, database, dan OTP WhatsApp belum dipasang. OTP WhatsApp tidak masuk v1.
+Versi ini berisi arsitektur kode, token desain, komponen dasar, tes, CI, masuk dengan email, masuk dengan Google, profil, dan skema database halaqah. OTP WhatsApp tidak masuk v1.
+
+Tanpa kunci Supabase, `pnpm dev` memakai mode lokal. Kode 6 angka muncul di layar masuk dan di log server, belum dikirim ke email. Tombol Google memakai akun lokal `google@contoh.com`. Untuk kode email sungguhan dan Google sungguhan, isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, aktifkan penyedia Google, lalu ubah template email agar memuat `{{ .Token }}`.
 
 ## Menjalankan
 

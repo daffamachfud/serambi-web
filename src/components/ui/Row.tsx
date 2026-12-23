@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import { CaretRight } from '@phosphor-icons/react/dist/ssr'
 import { cn } from '@/lib/utils/cn'
 
@@ -12,6 +13,8 @@ type Props = {
   kanan?: ReactNode
   chevron?: boolean
   bahaya?: boolean
+  sorot?: boolean
+  href?: string
   onClick?: () => void
 }
 
@@ -23,13 +26,20 @@ export function Row({
   kanan,
   chevron,
   bahaya,
+  sorot,
+  href,
   onClick,
 }: Props) {
   const isi = (
     <>
       {kiri ? <div className="shrink-0">{kiri}</div> : null}
       <div className="min-w-0 flex-1">
-        <div className={cn('bd truncate', bahaya ? 'text-merah' : 'text-teks')}>
+        <div
+          className={cn(
+            'bd truncate',
+            bahaya ? 'text-merah' : sorot ? 'text-tint' : 'text-teks',
+          )}
+        >
           {judul}
         </div>
         {subjudul ? <div className="fn text-sek">{subjudul}</div> : null}
@@ -44,6 +54,14 @@ export function Row({
 
   const kelas =
     'flex min-h-[var(--sentuh)] w-full items-center gap-3 border-b border-garis px-4 py-2 text-left last:border-b-0'
+
+  if (href) {
+    return (
+      <Link href={href} className={kelas}>
+        {isi}
+      </Link>
+    )
+  }
 
   if (onClick) {
     return (
