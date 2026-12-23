@@ -1,0 +1,1 @@
+export const skripTema = `(function(){try{var t=localStorage.getItem('serambi-tema');var gelap=t==='gelap'||(t!=='terang'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-tema',gelap?'gelap':'terang')}catch(e){}})()`

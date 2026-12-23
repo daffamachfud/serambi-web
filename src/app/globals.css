@@ -1,0 +1,140 @@
+@import 'tailwindcss';
+@import '../styles/tokens.css';
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-kartu: var(--kartu);
+  --color-teks: var(--teks);
+  --color-sek: var(--sek);
+  --color-ter: var(--ter);
+  --color-garis: var(--garis);
+  --color-isi: var(--isi);
+  --color-isi2: var(--isi2);
+  --color-tint: var(--tint);
+  --color-merah: var(--merah);
+  --color-ok: var(--ok);
+  --color-bar: var(--bar);
+  --color-seg: var(--seg);
+  --color-cincin: var(--cincin);
+  --color-amber: var(--amber);
+  --color-amber-teks: var(--amber-teks);
+  --color-jadi: var(--jadi);
+  --color-jadit: var(--jadit);
+  --font-sans: var(--font-hanken);
+  --font-serif: var(--font-source-serif);
+}
+
+html {
+  color-scheme: light;
+  background: var(--bg);
+}
+
+html[data-tema='gelap'] {
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--teks);
+  font-family: var(--font-hanken), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.lt {
+  font-weight: 800;
+  font-size: 34px;
+  line-height: 41px;
+  letter-spacing: -0.02em;
+}
+
+.t1 {
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.t2 {
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.t3 {
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 25px;
+}
+
+.hl {
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.bd {
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.co {
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 21px;
+}
+
+.sh {
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.fn {
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.c1 {
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+html[data-teks='besar'] .lt {
+  font-size: 36px;
+  line-height: 43px;
+}
+
+html[data-teks='besar'] .t1 {
+  font-size: 30px;
+  line-height: 36px;
+}
+
+html[data-teks='besar'] .bd,
+html[data-teks='besar'] .hl {
+  font-size: 19px;
+  line-height: 24px;
+}
+
+.squircle {
+  border-radius: var(--radius-grup);
+}
+
+@supports (corner-shape: squircle) {
+  .squircle {
+    corner-shape: squircle;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
