@@ -1,0 +1,161 @@
+:root {
+  --bg: #f5f1e8;
+  --kartu: #ffffff;
+  --teks: #14213d;
+  --sek: #55617a;
+  --ter: #7c8598;
+  --garis: #ddd5c4;
+  --isi: #e9e2d3;
+  --isi2: #dbd2bf;
+  --tint: #8a5200;
+  --merah: #a93a26;
+  --ok: #2f7a4f;
+  --bar: #fbf9f4;
+  --seg: #ffffff;
+  --cincin: #d3cab7;
+  --amber: #f0a33a;
+  --amber-teks: #14213d;
+
+  --jadi: #14213d;
+  --jadit: #f5f1e8;
+  --cek: #f5f1e8;
+  --cekt: #14213d;
+  --lingkar: #14213d;
+  --lintas: #d3cab7;
+  --nyala: #ebd9b0;
+  --redup: #46557a;
+  --plus: #f0a33a;
+
+  --tepi: 16px;
+  --radius-grup: 20px;
+  --radius-kartu: 16px;
+  --radius-tombol: 20px;
+  --radius-segmen: 9px;
+  --radius-chip: 17px;
+  --radius-sheet: 14px;
+  --tinggi-tombol: 50px;
+  --tinggi-chip: 34px;
+  --tinggi-nav: 44px;
+  --tinggi-tab: 49px;
+  --sentuh: 44px;
+}
+
+html[data-tema='gelap'] {
+  --bg: #0e1626;
+  --kartu: #1a2540;
+  --teks: #f0eadd;
+  --sek: #a9b3c6;
+  --ter: #8490a8;
+  --garis: #2e3a55;
+  --isi: #25314d;
+  --isi2: #33415f;
+  --tint: #f0a33a;
+  --merah: #ff8a72;
+  --ok: #7fd3a0;
+  --bar: #141d31;
+  --seg: #46547a;
+  --cincin: #3a4766;
+  --amber: #f0a33a;
+  --amber-teks: #14213d;
+
+  --jadi: #f0eadd;
+  --jadit: #14213d;
+  --cek: #14213d;
+  --cekt: #f0eadd;
+  --lingkar: #f0eadd;
+  --lintas: #33415f;
+  --nyala: #f0eadd;
+  --redup: #3b4866;
+  --plus: #f0a33a;
+}
+
+[data-langit='subuh'] {
+  --langit: #2b3f63;
+  --g1: #5f7697;
+  --g2: #a9afb4;
+  --g3: #e3cdb0;
+  --langit-teks: #f5f1e8;
+  --langit-teks2: #cfdce8;
+  --bulan-terang: #f5f1e8;
+  --bulan-gelap: #43597f;
+  --jalur-busur: #4a6087;
+  --busur: #f5f1e8;
+}
+
+[data-langit='siang'] {
+  --langit: #bcd4e4;
+  --g1: #ccdde6;
+  --g2: #dce6e6;
+  --g3: #eaece6;
+  --langit-teks: #14213d;
+  --langit-teks2: #3b4964;
+  --bulan-terang: #ffffff;
+  --bulan-gelap: #8fb0c8;
+  --jalur-busur: #9dbdd2;
+  --busur: #14213d;
+}
+
+[data-langit='maghrib'] {
+  --langit: #ebb680;
+  --g1: #f0c699;
+  --g2: #f4d5b2;
+  --g3: #f6e3cb;
+  --langit-teks: #14213d;
+  --langit-teks2: #4b3a2c;
+  --bulan-terang: #fff8ea;
+  --bulan-gelap: #c98f58;
+  --jalur-busur: #d39c64;
+  --busur: #14213d;
+}
+
+[data-langit='malam'] {
+  --langit: #14213d;
+  --g1: #26365a;
+  --g2: #46587e;
+  --g3: #8a98b0;
+  --langit-teks: #f5f1e8;
+  --langit-teks2: #b9c4d6;
+  --bulan-terang: #f5f1e8;
+  --bulan-gelap: #2c3b5c;
+  --jalur-busur: #33446a;
+  --busur: #f5f1e8;
+}
+
+[data-langit='ramadhan-siang'] {
+  --langit: #0b1222;
+  --g1: #2a2112;
+  --g2: #5a3e17;
+  --g3: #8e5f1e;
+  --langit-teks: #f5f1e8;
+  --langit-teks2: #b9c4d6;
+  --bulan-terang: #f6d9a2;
+  --bulan-gelap: #26324e;
+  --jalur-busur: #26324e;
+  --busur: #f0a33a;
+}
+
+[data-langit='ramadhan-malam'] {
+  --langit: #0b1222;
+  --g1: #121b30;
+  --g2: #19243c;
+  --g3: #222e4a;
+  --langit-teks: #f5f1e8;
+  --langit-teks2: #b9c4d6;
+  --bulan-terang: #f6d9a2;
+  --bulan-gelap: #26324e;
+  --jalur-busur: #26324e;
+  --busur: #f0a33a;
+}
+
+[data-langit='udzur'] {
+  --langit: #d6e0d9;
+  --g1: #dfe7e1;
+  --g2: #e7ece7;
+  --g3: #eef0ea;
+  --langit-teks: #14213d;
+  --langit-teks2: #46584c;
+  --bulan-terang: #ffffff;
+  --bulan-gelap: #b5c6ba;
+  --jalur-busur: #bccdc1;
+  --busur: #4e6b5a;
+}
