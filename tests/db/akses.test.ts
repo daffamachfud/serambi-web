@@ -44,6 +44,9 @@ const tabel = [
   'isian_periode',
   'udzur',
   'catatan_host',
+  'pengingat_email',
+  'pengiriman_pengingat',
+  'pengingat_rahasia',
 ]
 
 let folder = ''
@@ -883,6 +886,101 @@ describe('akses database', () => {
       /tidak berlaku/,
     )
   })
+
+  tes(
+    'pengingat email hanya diatur pemilik dan dijalankan penjadwal',
+    async () => {
+      const rahasia = 'rahasia-pengingat-untuk-pengujian-123456'
+      await sebagai('admin')
+      await q(`
+      insert into public.pengingat_rahasia (id, hash)
+      values (true, encode(sha256(convert_to('${rahasia}', 'UTF8')), 'hex'));
+      update auth.users
+      set email = 'raka@contoh.com', email_confirmed_at = now()
+      where id = '${raka}';
+      update auth.users
+      set email = 'fajar@contoh.com', email_confirmed_at = now()
+      where id = '${fajar}';
+    `)
+
+      await sebagai(raka)
+      await q('select public.atur_pengingat_email(true)')
+      expect(
+        await q('select profile_id, aktif from public.pengingat_email'),
+      ).toEqual([{ profile_id: raka, aktif: true }])
+      expect(await q('select public.minta_uji_pengingat() as ok')).toEqual([
+        { ok: true },
+      ])
+      expect(await q('select public.minta_uji_pengingat() as ok')).toEqual([
+        { ok: false },
+      ])
+      await ditolak(
+        `insert into public.pengingat_email (profile_id, aktif) values ('${fajar}', true)`,
+      )
+      await ditolak(
+        `update public.pengingat_email set uji_terakhir = null where profile_id = '${raka}'`,
+      )
+      await ditolak('select * from public.pengingat_rahasia')
+      await ditolak('select * from public.pengiriman_pengingat')
+      await ditolak(
+        `select public.kandidat_pengingat('${rahasia}')`,
+        /permission denied/,
+      )
+
+      await sebagai(fajar)
+      expect(
+        await q('select profile_id, aktif from public.pengingat_email'),
+      ).toEqual([])
+
+      await sebagai(null)
+      await ditolak(
+        `select public.kandidat_pengingat('${'x'.repeat(40)}')`,
+        /Akses pengingat ditolak/,
+      )
+      const hasil = await q(
+        `select public.kandidat_pengingat('${rahasia}') as d`,
+      )
+      const daftar = hasil[0]?.d as {
+        profileId: string
+        email: string
+        halaqahId: string
+      }[]
+      expect(daftar.length).toBeGreaterThan(0)
+      expect(daftar.every((d) => d.profileId === raka)).toBe(true)
+      expect(daftar[0]?.email).toBe('raka@contoh.com')
+
+      const klaim = async (tanggal: string, batas = 60) =>
+        (
+          await q(
+            `select public.klaim_pengingat('${rahasia}', '${raka}', '${haizum}', '${tanggal}', ${batas}) as ok`,
+          )
+        )[0]?.ok
+
+      // Hari ini Raka sudah mengisi dan menandai udzur.
+      expect(await klaim(hari)).toBe(false)
+      const besok = geser(hari, 1)
+      expect(await klaim(besok, 0)).toBe(false)
+      expect(await klaim(besok)).toBe(true)
+      expect(await klaim(besok)).toBe(false)
+
+      await q(
+        `select public.selesai_pengingat('${rahasia}', '${raka}', '${haizum}', '${besok}', false)`,
+      )
+      expect(await klaim(besok)).toBe(true)
+      await q(
+        `select public.selesai_pengingat('${rahasia}', '${raka}', '${haizum}', '${besok}', true)`,
+      )
+      expect(await klaim(besok)).toBe(false)
+
+      await sebagai(raka)
+      await q('select public.atur_pengingat_email(false)')
+      await sebagai(null)
+      expect(
+        await q(`select public.kandidat_pengingat('${rahasia}') as d`),
+      ).toEqual([{ d: [] }])
+      expect(await klaim(geser(hari, -1))).toBe(false)
+    },
+  )
 
   tes('host terakhir tidak bisa keluar', async () => {
     await sebagai(hanif)

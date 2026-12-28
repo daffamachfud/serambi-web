@@ -217,3 +217,43 @@ export const catatanHost = pgTable('catatan_host', {
     .notNull()
     .defaultNow(),
 })
+
+export const pengingatEmail = pgTable('pengingat_email', {
+  profileId: uuid('profile_id')
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  aktif: boolean('aktif').notNull().default(false),
+  diubahPada: timestamp('diubah_pada', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  ujiTerakhir: timestamp('uji_terakhir', { withTimezone: true }),
+})
+
+export const pengirimanPengingat = pgTable(
+  'pengiriman_pengingat',
+  {
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    halaqahId: uuid('halaqah_id')
+      .notNull()
+      .references(() => halaqah.id, { onDelete: 'cascade' }),
+    hari: date('hari').notNull(),
+    status: text('status').notNull(),
+    percobaan: smallint('percobaan').notNull().default(1),
+    dibuatPada: timestamp('dibuat_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    diubahPada: timestamp('diubah_pada', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (tabel) => [
+    primaryKey({ columns: [tabel.profileId, tabel.halaqahId, tabel.hari] }),
+  ],
+)
+
+export const pengingatRahasia = pgTable('pengingat_rahasia', {
+  id: boolean('id').primaryKey().default(true),
+  hash: text('hash').notNull(),
+})

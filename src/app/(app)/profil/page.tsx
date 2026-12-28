@@ -8,7 +8,35 @@ import { bacaProfil } from '@/lib/auth/profil'
 import { bacaSesi } from '@/lib/auth/sesi'
 import { labelJenis, tampilWa } from '@/lib/domain/profil'
 import { keluar } from '@/server/actions/masuk'
+import { bacaPreferensiPengingat } from '@/lib/db/pengingat'
+import { pakaiAuthLokal } from '@/lib/auth/mode'
+import { emailPengingatSiap } from '@/lib/email/pengingat'
 import { ModeGelap } from './ModeGelap'
+import { PengingatEmail } from './PengingatEmail'
+
+async function BagianPengingat() {
+  const sesi = await bacaSesi()
+  if (!sesi) return null
+  const p = await bacaPreferensiPengingat().catch(() => null)
+  if (!p) {
+    return (
+      <Group className="mx-4" judul="Pengingat">
+        <Row
+          judul="Pengingat email"
+          subjudul="Pengaturan pengingat belum bisa dimuat. Muat ulang halaman untuk mencoba lagi."
+        />
+      </Group>
+    )
+  }
+  return (
+    <PengingatEmail
+      tersedia={p.tersedia}
+      aktifAwal={p.aktif}
+      lokal={pakaiAuthLokal()}
+      emailSiap={emailPengingatSiap()}
+    />
+  )
+}
 
 async function IsiProfil() {
   const [sesi, profil] = await Promise.all([bacaSesi(), bacaProfil()])
@@ -38,6 +66,7 @@ async function IsiProfil() {
         />
         <Row judul="WhatsApp" nilai={wa || 'Belum diisi'} />
       </Group>
+      <BagianPengingat />
       <Group
         className="mx-4"
         catatan="Halaqah baru langsung aktif kalau tampil tertutup atau tersembunyi. Kamu otomatis jadi host-nya."
@@ -78,9 +107,7 @@ export default function ProfilPage() {
     <>
       <NavBar judul="Profil" />
       <Suspense
-        fallback={
-          <p className="co px-4 pt-3 text-sek">Memuat profil kamu.</p>
-        }
+        fallback={<p className="co px-4 pt-3 text-sek">Memuat profil kamu.</p>}
       >
         <IsiProfil />
       </Suspense>
