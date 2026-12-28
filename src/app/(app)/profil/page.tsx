@@ -43,7 +43,7 @@ async function IsiProfil() {
         catatan="Halaqah baru langsung aktif kalau tampil tertutup atau tersembunyi. Kamu otomatis jadi host-nya."
       >
         <Row
-          href="/halaqah"
+          href="/halaqah?baru=1"
           judul="Buka halaqah baru"
           sorot
           kiri={<Plus size={24} className="text-tint" aria-hidden />}

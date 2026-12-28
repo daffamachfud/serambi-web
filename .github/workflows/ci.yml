@@ -26,6 +26,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test:coverage
+      - run: pnpm test:db
       - run: pnpm build
 
   e2e:

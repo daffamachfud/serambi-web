@@ -36,6 +36,7 @@ pnpm typecheck
 pnpm lint
 pnpm test
 pnpm test:coverage
+pnpm test:db
 pnpm test:e2e
 pnpm build
 ```

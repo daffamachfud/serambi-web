@@ -6,6 +6,7 @@ import {
 } from '@/lib/auth/lokal'
 import { profilLengkapDariKuki } from '@/lib/auth/profil'
 import { pakaiAuthLokal } from '@/lib/auth/mode'
+import { tujuanUndangan } from '@/lib/domain/halaqah'
 import { jenisSah, namaSah } from '@/lib/domain/profil'
 import { supabaseSiap } from '@/lib/supabase/env'
 import { perbaruiSesiSupabase, salinSesi } from '@/lib/supabase/proxy'
@@ -84,8 +85,16 @@ export async function proxy(request: NextRequest) {
 
   if (masuk && lengkap && (RUTE_MASUK.has(path) || path === '/lengkapi')) {
     const url = request.nextUrl.clone()
-    url.pathname = '/hari-ini'
-    return salinSesi(response, NextResponse.redirect(url))
+    const undangan = tujuanUndangan(
+      request.cookies.get('serambi_undangan')?.value,
+    )
+    url.pathname = undangan ?? '/hari-ini'
+    url.search = ''
+    const hasil = salinSesi(response, NextResponse.redirect(url))
+    if (request.cookies.has('serambi_undangan')) {
+      hasil.cookies.delete('serambi_undangan')
+    }
+    return hasil
   }
 
   if (!RUTE_BEBAS.has(path) && !ruteAplikasi(path)) {

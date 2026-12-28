@@ -1,6 +1,8 @@
 'use server'
 
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { tujuanUndangan } from '@/lib/domain/halaqah'
 import { z } from 'zod'
 import {
   jenisSah,
@@ -55,5 +57,8 @@ export async function simpanProfilAwal(input: {
     return { ok: false, pesan: 'Profil belum tersimpan. Coba lagi.' }
   }
 
-  redirect('/hari-ini')
+  const jar = await cookies()
+  const undangan = tujuanUndangan(jar.get('serambi_undangan')?.value)
+  if (jar.has('serambi_undangan')) jar.delete('serambi_undangan')
+  redirect(undangan ?? '/hari-ini')
 }

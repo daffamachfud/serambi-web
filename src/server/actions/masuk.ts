@@ -1,7 +1,7 @@
 'use server'
 
 import { writeFile } from 'node:fs/promises'
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
@@ -153,6 +153,8 @@ export async function verifikasiKodeEmail(input: {
 }
 
 export async function keluar() {
+  const jar = await cookies()
+  if (jar.has('serambi_undangan')) jar.delete('serambi_undangan')
   if (supabaseSiap()) {
     const supabase = await buatKlienServer()
     await supabase.auth.signOut()

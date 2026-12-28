@@ -1,0 +1,66 @@
+import { cache } from 'react'
+import { io } from 'next/cache'
+import { pakaiAuthLokal } from '@/lib/auth/mode'
+import type {
+  DetailHalaqah,
+  InfoUndangan,
+  RingkasHalaqah,
+} from '@/lib/domain/halaqah'
+import { supabaseSiap } from '@/lib/supabase/env'
+import { buatKlienServer } from '@/lib/supabase/server'
+
+export class GalatHalaqah extends Error {}
+
+export async function rpcHalaqah<T>(
+  nama: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
+  await io()
+  if (supabaseSiap()) {
+    const supabase = await buatKlienServer()
+    const { data, error } = await supabase.rpc(nama, args)
+    if (error) {
+      if (error.code === 'PGRST202' || error.code === '42883') {
+        throw new GalatHalaqah(
+          'Fitur halaqah belum tersambung ke database. Coba lagi setelah database diperbarui.',
+        )
+      }
+      if (error.code === 'P0001') throw new GalatHalaqah(error.message)
+      throw new GalatHalaqah('Halaqah belum bisa dimuat. Coba lagi.')
+    }
+    return data as T
+  }
+  if (pakaiAuthLokal()) {
+    const { rpcHalaqahLokal } = await import('./halaqah-lokal')
+    try {
+      return (await rpcHalaqahLokal(nama, args)) as T
+    } catch (error) {
+      if (error instanceof Error) throw new GalatHalaqah(error.message)
+      throw error
+    }
+  }
+  throw new GalatHalaqah('Masuk dulu untuk melanjutkan')
+}
+
+export const bacaHalaqahSaya = cache(() =>
+  rpcHalaqah<RingkasHalaqah[]>('daftar_halaqah_saya'),
+)
+
+export function bacaPermintaanSaya() {
+  return rpcHalaqah<RingkasHalaqah[]>('permintaan_saya')
+}
+
+export function cariHalaqah(kata = '') {
+  return rpcHalaqah<RingkasHalaqah[]>('cari_halaqah', { kata })
+}
+
+export function bacaDetailHalaqah(id: string, hari: string) {
+  return rpcHalaqah<DetailHalaqah | null>('detail_halaqah', {
+    hid: id,
+    hari_ini: hari,
+  })
+}
+
+export function bacaUndangan(token: string) {
+  return rpcHalaqah<InfoUndangan | null>('lihat_undangan', { kode: token })
+}
