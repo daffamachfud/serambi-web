@@ -169,6 +169,12 @@ async function IsiDetail({ params }: { params: Promise<{ id: string }> }) {
               <Row
                 judul="Hari ini"
                 nilai={labelHijriah(hijriah(hari, { geserHari: geser }))}
+                href={
+                  orang.some((o) => o.saya && o.ikutMengisi)
+                    ? `/hari-ini?halaqah=${h.id}`
+                    : undefined
+                }
+                chevron={orang.some((o) => o.saya && o.ikutMengisi)}
                 kiri={
                   <CalendarDots size={24} className="text-sek" aria-hidden />
                 }

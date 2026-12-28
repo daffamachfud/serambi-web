@@ -1,0 +1,522 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import {
+  Bell,
+  CaretRight,
+  EyeSlash,
+  LockSimple,
+  SunHorizon,
+} from '@phosphor-icons/react/dist/ssr'
+import { Group } from '@/components/ui/Group'
+import { Stepper } from '@/components/ui/Stepper'
+import { Switch } from '@/components/ui/Switch'
+import { useToast } from '@/components/ui/Toast'
+import {
+  ambilCatatan,
+  ambilNilaiCatatan,
+  awalKapital,
+  bisaDiisi,
+  buatIsian,
+  daftarUntukHari,
+  formatAngka,
+  hariBulan,
+  hitungPekan,
+  infoWaktu,
+  kunciCatatan,
+  kunciPeriode,
+  labelPendekHijriah,
+  labelSisa,
+  ringkasHari,
+  sebutanHost,
+  tanggalPendek,
+  tautanHariIni,
+  terapkanCatatan,
+  totalBulan,
+  type CatatanHari,
+  type DataHariIni,
+  type PerubahanCatatan,
+} from '@/lib/domain/hari-ini'
+import { hijriah, labelHijriah, namaBulan } from '@/lib/domain/hijriah'
+import { hariAmalan } from '@/lib/domain/maghrib'
+import { kunciPekan } from '@/lib/domain/periode'
+import type { Amalan, KodeIsian } from '@/lib/domain/types'
+import { tambahHari } from '@/lib/domain/waktu'
+import {
+  aturUdzur,
+  isiAmalan,
+  isiPeriode,
+  type HasilIsian,
+} from '@/server/actions/isian'
+import { KartuAmalan } from './KartuAmalan'
+import { LangitHeader } from './LangitHeader'
+import { StripHari } from './StripHari'
+
+export function LayarHariIni({
+  dataAwal,
+  hari,
+  hariIni,
+  waktuAwal,
+  namaProfil,
+}: {
+  dataAwal: DataHariIni
+  hari: string
+  hariIni: string
+  waktuAwal: number
+  namaProfil: string
+}) {
+  const router = useRouter()
+  const { tampilkan } = useToast()
+  const [catatan, setCatatan] = useState<CatatanHari>(() =>
+    ambilCatatan(dataAwal),
+  )
+  const [sumber, setSumber] = useState(dataAwal)
+  const [menyimpan, setMenyimpan] = useState(false)
+  const [waktu, setWaktu] = useState(waktuAwal)
+  const tampil = useRef(catatan)
+  const tersimpan = useRef(catatan)
+  const antrean = useRef<Promise<void>>(Promise.resolve())
+  const menunggu = useRef(new Map<string, number>())
+  const jumlahMenunggu = useRef(0)
+
+  if (sumber !== dataAwal) {
+    setSumber(dataAwal)
+    if (!menyimpan) setCatatan(ambilCatatan(dataAwal))
+  }
+
+  useEffect(() => {
+    if (jumlahMenunggu.current === 0) {
+      tampil.current = ambilCatatan(dataAwal)
+      tersimpan.current = ambilCatatan(dataAwal)
+    }
+  }, [dataAwal])
+
+  const h = dataAwal.halaqah
+  const { lat, lng, zonaWaktu } = h
+
+  useEffect(() => {
+    const selisih = waktuAwal - Date.now()
+    let dimuat = false
+    const perbarui = () => {
+      const t = Date.now() + selisih
+      setWaktu(t)
+      const baru = hariAmalan(new Date(t), { lat, lng, zonaWaktu })
+      if (baru !== hariIni && !dimuat && jumlahMenunggu.current === 0) {
+        dimuat = true
+        router.refresh()
+      }
+    }
+    const timer = window.setInterval(perbarui, 30_000)
+    const terlihat = () => {
+      if (document.visibilityState === 'visible') perbarui()
+    }
+    document.addEventListener('visibilitychange', terlihat)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', terlihat)
+    }
+  }, [waktuAwal, lat, lng, zonaWaktu, hariIni, router])
+
+  function simpan(
+    perubahan: PerubahanCatatan,
+    jalankan: () => Promise<HasilIsian>,
+    pesan?: string,
+  ) {
+    const kunci = kunciCatatan(perubahan)
+    tampil.current = terapkanCatatan(tampil.current, perubahan)
+    setCatatan(tampil.current)
+    menunggu.current.set(kunci, (menunggu.current.get(kunci) ?? 0) + 1)
+    jumlahMenunggu.current += 1
+    setMenyimpan(true)
+    try {
+      navigator.vibrate?.(10)
+    } catch {
+      // Getaran hanya tambahan.
+    }
+
+    antrean.current = antrean.current.then(async () => {
+      let hasil: HasilIsian
+      try {
+        hasil = await jalankan()
+      } catch {
+        hasil = {
+          ok: false,
+          pesan:
+            'Isian belum tersimpan. Periksa sambungan internet kamu lalu coba lagi.',
+        }
+      }
+      const sisa = (menunggu.current.get(kunci) ?? 1) - 1
+      if (sisa > 0) menunggu.current.set(kunci, sisa)
+      else menunggu.current.delete(kunci)
+
+      if (hasil.ok) {
+        tersimpan.current = terapkanCatatan(tersimpan.current, perubahan)
+        if (pesan) tampilkan(pesan)
+      } else {
+        if (sisa === 0) {
+          const lama = ambilNilaiCatatan(tersimpan.current, perubahan)
+          tampil.current = terapkanCatatan(tampil.current, lama)
+          setCatatan(tampil.current)
+        }
+        tampilkan(hasil.pesan)
+      }
+      jumlahMenunggu.current -= 1
+      if (jumlahMenunggu.current === 0) setMenyimpan(false)
+    })
+  }
+
+  const data: DataHariIni = { ...dataAwal, ...catatan }
+  const terbuka = bisaDiisi(hari, hariIni, h.bolehMundur)
+  const r = ringkasHari(data, hari)
+  const hij = hijriah(hari, h)
+  const ramadhan = hij.bulan === 9
+  const w = infoWaktu(new Date(waktu), h, ramadhan, r.udzur)
+  const malam = hari === hariIni && w.malam
+  const kemarin = tambahHari(hariIni, -1)
+  const hijKemarin = hijriah(kemarin, h)
+  const daftar = daftarUntukHari(data.daftar, hari, h.geserHari)
+  const host = sebutanHost(data.host)
+  const adaHostLain = data.host.some((x) => !x.saya)
+  const gugur = r.semua.filter((a) => r.udzur && a.gugurSaatUdzur)
+  const kartu = r.harian.filter((a) => !(r.udzur && a.gugurSaatUdzur))
+  const pekanan = r.semua.filter(
+    (a) => a.jenis === 'pekanan' && !(r.udzur && a.gugurSaatUdzur),
+  )
+  const bulanan = r.semua.filter(
+    (a) => a.jenis === 'bulanan' && !(r.udzur && a.gugurSaatUdzur),
+  )
+  const jumlah = r.harian.filter((a) => a.jenis === 'jumlah')
+  const awalPekan = kunciPekan(hari)
+  const bulan = hariBulan(hari, h.geserHari)
+
+  function ubahAmalan(a: Amalan, kode: KodeIsian | null) {
+    if (!terbuka || !a.aktif) return
+    simpan(
+      {
+        jenis: 'isian',
+        amalanId: a.id,
+        hari,
+        nilai: kode === null ? null : buatIsian(a, hari, kode),
+      },
+      () => isiAmalan({ halaqahId: h.id, amalanId: a.id, hari, kode }),
+    )
+  }
+
+  function barisPeriode(a: Amalan) {
+    const kunci = kunciPeriode(a, hari, h.geserHari)
+    const angka =
+      data.periode.find((p) => p.amalanId === a.id && p.kunci === kunci)
+        ?.angka ?? 0
+    const bisa = terbuka && a.aktif
+    return (
+      <div
+        key={a.id}
+        className="flex flex-wrap items-center justify-between gap-3 border-b border-garis px-4 py-3 last:border-b-0"
+      >
+        <div className="min-w-0 flex-1 basis-32">
+          <p className="bd font-semibold break-words">{a.nama}</p>
+          <p className="fn text-sek tabular-nums">
+            {formatAngka(angka)} dari {formatAngka(a.target ?? 0)}{' '}
+            {a.satuan ?? ''}
+            {a.jenis === 'bulanan' ? ' bulan ini' : ''}
+          </p>
+          {a.keterangan ? (
+            <p className="fn mt-0.5 text-sek">{a.keterangan}</p>
+          ) : null}
+        </div>
+        {bisa ? (
+          <Stepper
+            nilai={angka}
+            min={0}
+            max={100_000}
+            label={a.nama}
+            onChange={(n) =>
+              simpan(
+                { jenis: 'periode', amalanId: a.id, kunci, angka: n },
+                () =>
+                  isiPeriode({
+                    halaqahId: h.id,
+                    amalanId: a.id,
+                    hari,
+                    angka: n,
+                  }),
+              )
+            }
+          />
+        ) : null}
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="layar-hari-ini min-h-full bg-bg pb-6 text-teks"
+      data-ramadhan={ramadhan}
+      data-udzur={r.udzur}
+      onClickCapture={(e) => {
+        if (
+          jumlahMenunggu.current > 0 &&
+          (e.target as HTMLElement).closest('a')
+        ) {
+          e.preventDefault()
+          e.stopPropagation()
+          tampilkan('Tunggu sebentar, isian kamu sedang disimpan')
+        }
+      }}
+    >
+      <LangitHeader
+        data={data}
+        hari={hari}
+        namaProfil={namaProfil}
+        langit={w.langit}
+        malam={malam}
+        maghrib={w.maghrib}
+        nilai={r.items.map((i) => i.isian?.nilai ?? 0)}
+        terpenuhi={r.terpenuhi}
+      />
+
+      {ramadhan && hari === hariIni && !w.malam ? (
+        <div className="flex items-center justify-between gap-3 bg-amber px-4 py-3 text-[#14213d]">
+          <span>
+            <span className="fn block">Menuju maghrib</span>
+            <b className="hl tabular-nums">{w.maghrib}</b>
+          </span>
+          <b className="t2 text-right tabular-nums">{labelSisa(w.sisaMenit)}</b>
+        </div>
+      ) : null}
+
+      {malam ? (
+        <div className="mx-4 mt-4">
+          <Group>
+            <div className="flex items-start gap-3 border-b border-garis px-4 py-3">
+              <SunHorizon
+                size={24}
+                className="mt-0.5 shrink-0 text-tint"
+                aria-hidden
+              />
+              <div>
+                <p className="bd font-semibold">
+                  Hari sudah berganti saat maghrib
+                </p>
+                <p className="fn text-sek">
+                  {ramadhan
+                    ? `Tarawih malam ini masuk ke ${hij.tanggal} Ramadhan. Ifthor dan amalan siang tadi dicatat di ${labelPendekHijriah(kemarin, h.geserHari)}.`
+                    : `Amalan malam ini masuk ke ${labelPendekHijriah(hari, h.geserHari)}. Amalan siang tadi ada di hari sebelumnya.`}
+                </p>
+              </div>
+            </div>
+            <Link
+              href={tautanHariIni(h.id, kemarin, hariIni)}
+              scroll={false}
+              className="bd flex min-h-[var(--sentuh)] items-center justify-between px-4 py-2 text-tint"
+            >
+              {bisaDiisi(kemarin, hariIni, h.bolehMundur)
+                ? 'Lengkapi'
+                : 'Lihat'}{' '}
+              {labelHijriah(hijKemarin)}
+              <CaretRight size={18} aria-hidden />
+            </Link>
+          </Group>
+        </div>
+      ) : null}
+
+      <StripHari data={data} hari={hari} hariIni={hariIni} />
+
+      {hari !== hariIni ? (
+        <div className="mx-4 mt-2 flex items-center justify-between gap-3 px-1">
+          <p className="fn text-sek">Kamu sedang melihat {labelHijriah(hij)}</p>
+          <Link
+            href={tautanHariIni(h.id)}
+            scroll={false}
+            className="fn inline-flex min-h-[var(--sentuh)] shrink-0 items-center font-semibold text-tint"
+          >
+            Kembali ke hari ini
+          </Link>
+        </div>
+      ) : null}
+
+      <div className="mt-4 flex flex-col gap-6 px-4">
+        {!terbuka ? (
+          <Group>
+            <div className="flex items-center gap-3 px-4 py-3">
+              <LockSimple size={22} className="shrink-0 text-sek" aria-hidden />
+              <div>
+                <p className="bd">Hari ini sudah terkunci</p>
+                <p className="fn text-sek">
+                  {awalKapital(host)}{' '}
+                  {h.bolehMundur > 0
+                    ? `mengizinkan isi mundur ${h.bolehMundur} hari.`
+                    : 'hanya mengizinkan pengisian pada hari yang sedang berjalan.'}
+                </p>
+              </div>
+            </div>
+          </Group>
+        ) : null}
+
+        <Group
+          catatan={`${awalKapital(host)} hanya melihat hari ini sebagai tidak dihitung, tanpa keterangan udzur. Amalan bertanda tidak dihitung dan tidak dianggap bolong.`}
+        >
+          <div className="flex min-h-[var(--sentuh)] items-center gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="bd">Sedang udzur</p>
+              <p className="fn text-sek">
+                Misalnya sakit, safar, atau berhalangan
+              </p>
+            </div>
+            <Switch
+              aktif={r.udzur}
+              label="Sedang udzur"
+              disabled={!terbuka}
+              onChange={(aktif) =>
+                simpan(
+                  { jenis: 'udzur', hari, aktif },
+                  () => aturUdzur({ halaqahId: h.id, hari, aktif }),
+                  aktif
+                    ? 'Ditandai udzur. Amalan bertanda tidak dihitung'
+                    : undefined,
+                )
+              }
+            />
+          </div>
+        </Group>
+
+        <section className="flex flex-col gap-2.5">
+          <h2 className="t3">{daftar.nama}</h2>
+          {kartu.map((a) => (
+            <KartuAmalan
+              key={a.id}
+              amalan={a}
+              isian={data.isian.find(
+                (i) => i.amalanId === a.id && i.hari === hari,
+              )}
+              terkunci={!terbuka || !a.aktif}
+              pekanan={
+                a.targetSepekan
+                  ? hitungPekan(data.isian, a.id, hari, hariIni)
+                  : undefined
+              }
+              onUbah={(kode) => ubahAmalan(a, kode)}
+            />
+          ))}
+          {r.semua.length === 0 ? (
+            <div className="rounded-[var(--radius-kartu)] bg-kartu px-4 py-6 text-center">
+              <h3 className="hl">Belum ada amalan</h3>
+              <p className="fn mt-1 text-sek">
+                {data.sayaHost
+                  ? 'Daftar amalan halaqah ini masih kosong.'
+                  : `${awalKapital(host)} belum menyusun daftar amalan.`}
+              </p>
+            </div>
+          ) : null}
+          {daftar.bulanHijriah ? (
+            <p className="fn px-4 text-sek">
+              Daftar musiman, aktif selama {namaBulan(daftar.bulanHijriah)}{' '}
+              menurut kalender halaqah.
+            </p>
+          ) : null}
+        </section>
+
+        {gugur.length > 0 ? (
+          <section className="rounded-[var(--radius-kartu)] bg-isi px-4 py-3.5">
+            <h2 className="hl mb-3">Tidak dihitung saat udzur</h2>
+            <ul className="flex flex-wrap gap-2">
+              {gugur.map((a) => (
+                <li
+                  key={a.id}
+                  className="fn rounded-full bg-kartu px-3 py-1.5 text-sek"
+                >
+                  {a.nama}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {pekanan.length > 0 ? (
+          <Group
+            judul="Pekan ini"
+            catatan={`Senin ${tanggalPendek(awalPekan)} sampai Ahad ${tanggalPendek(tambahHari(awalPekan, 6))}.`}
+          >
+            {pekanan.map(barisPeriode)}
+          </Group>
+        ) : null}
+
+        {bulanan.length > 0 || jumlah.length > 0 ? (
+          <Group
+            judul={`Bulan ${namaBulan(hij.bulan)}`}
+            catatan={`${tanggalPendek(bulan.awal)} sampai ${tanggalPendek(bulan.akhir)}.`}
+          >
+            {bulanan.map(barisPeriode)}
+            {jumlah.map((a) => {
+              const total = totalBulan(data, a, hari, hariIni)
+              return (
+                <div
+                  key={a.id}
+                  className="flex items-center justify-between gap-3 border-b border-garis px-4 py-3 last:border-b-0"
+                >
+                  <div className="min-w-0">
+                    <p className="bd break-words">{a.nama}</p>
+                    <p className="fn text-sek">
+                      Total {namaBulan(hij.bulan)} sampai hari ini
+                    </p>
+                  </div>
+                  <div className="sh shrink-0 text-right font-semibold tabular-nums">
+                    {formatAngka(total)} {a.satuan ?? ''}
+                    {a.satuan === 'lembar' ? (
+                      <span className="fn block font-normal text-sek">
+                        sekitar {formatAngka(total / 20)} juz
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              )
+            })}
+          </Group>
+        ) : null}
+
+        <Group
+          catatan={
+            data.sayaHost
+              ? `Kamu ${data.sebutanSaya || 'host'} di ${h.nama}. Isianmu masuk rekap seperti anggota lain.`
+              : 'Teman halaqah hanya melihat berapa orang yang sudah mengisi.'
+          }
+        >
+          <div className="flex items-center gap-3 border-b border-garis px-4 py-3">
+            <Bell size={22} className="shrink-0 text-sek" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="bd">Pengingat</p>
+              <p className="fn text-sek">
+                {data.sayaHost ? 'Diatur sesama host' : `Diatur ${host}`}
+              </p>
+            </div>
+            <span className="sh text-sek tabular-nums">
+              {h.pengingat.replace(':', '.')}
+            </span>
+            <Link
+              href="/profil"
+              aria-label="Atur pengingat email"
+              className="fn inline-flex min-h-[var(--sentuh)] shrink-0 items-center font-semibold text-tint"
+            >
+              Atur
+            </Link>
+          </div>
+          <div className="flex items-center gap-3 px-4 py-3">
+            <EyeSlash size={22} className="shrink-0 text-sek" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="bd">Yang bisa melihat</p>
+              <p className="fn text-sek">
+                {adaHostLain ? `Kamu dan ${host}` : 'Hanya kamu'}
+              </p>
+            </div>
+          </div>
+        </Group>
+
+        <p role="status" className="fn -mt-3 min-h-[18px] text-center text-sek">
+          {menyimpan ? 'Menyimpan isian' : ''}
+        </p>
+      </div>
+    </div>
+  )
+}

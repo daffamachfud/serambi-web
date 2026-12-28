@@ -31,7 +31,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {pesan ? (
         <div
           role="status"
-          className="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-teks px-4 py-2 sh text-bg"
+          className="fixed top-4 left-1/2 z-50 w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-3xl bg-teks px-4 py-2 text-center sh text-bg"
         >
           {pesan}
         </div>

@@ -6,7 +6,9 @@ async function masukDenganEmail(page: Page, email: string) {
   await page.getByRole('button', { name: 'Masuk dengan email' }).click()
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Kirim kode' }).click()
-  await expect(page.getByRole('heading', { name: 'Masukkan kode' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Masukkan kode' }),
+  ).toBeVisible()
   const kode = (await readFile(`.otp-${email}`, 'utf8')).trim()
   await page.getByLabel('Kode').fill(kode)
   await page.getByRole('button', { name: 'Verifikasi' }).click()
@@ -91,15 +93,15 @@ test('masuk dengan Google lokal membuka Hari ini', async ({ page }) => {
 })
 
 test('masuk dengan email membuka Hari ini', async ({ page }) => {
-  await masukDenganEmail(
-    page,
-    `haizum-${test.info().project.name}@contoh.com`,
-  )
+  await masukDenganEmail(page, `haizum-${test.info().project.name}@contoh.com`)
   await expect(
     page.getByRole('heading', { name: 'Hari ini' }).first(),
   ).toBeVisible()
   await expect(page.getByRole('link', { name: 'Pantau' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Halaqah' }).click()
+  await page
+    .getByRole('navigation', { name: 'Menu utama' })
+    .getByRole('link', { name: 'Halaqah', exact: true })
+    .click()
   await expect(
     page.getByRole('heading', { name: 'Halaqah' }).first(),
   ).toBeVisible()

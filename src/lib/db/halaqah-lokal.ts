@@ -225,7 +225,7 @@ export async function rpcHalaqahLokal(
       hasil.jumlahAnggota = h.anggota.filter(
         (x) => x.aktif && x.ikutMengisi,
       ).length
-      hasil.sudahIsi = 0
+      hasil.sudahIsi = jumlahIsianLokal(h.id, String(args.hari_ini ?? ''))
       hasil.orang = h.anggota
         .filter((x) => x.aktif)
         .map((x) => ({
@@ -439,4 +439,63 @@ export async function rpcHalaqahLokal(
     default:
       return tolak('Permintaan tidak dikenal')
   }
+}
+
+export async function halaqahLokalUntukIsian(hid: string) {
+  const data = ambilData()
+  const sesi = await bacaSesiLokal(Date.now())
+  if (!sesi) return null
+  const h = data.halaqah.find((x) => x.id === hid)
+  if (!h) return null
+  const saya = h.anggota.find((a) => a.id === sesi.email && a.aktif)
+  if (!saya) return null
+  return {
+    pengguna: sesi.email,
+    id: h.id,
+    nama: h.nama,
+    lat: h.lat,
+    lng: h.lng,
+    zonaWaktu: h.zonaWaktu,
+    ikutMengisi: saya.ikutMengisi,
+    peran: saya.peran,
+    sebutan: saya.sebutan,
+    host: h.anggota
+      .filter((a) => a.aktif && a.peran === 'host')
+      .map((a) => ({ sebutan: a.sebutan, saya: a.id === sesi.email })),
+    daftar: h.daftar.map((d, di) => ({
+      id: `${h.id}-daftar-${di}`,
+      nama: d.nama,
+      bulanHijriah: d.bulanHijriah,
+      urutan: di,
+      amalan: d.amalan.map((a, ai) => ({
+        ...a,
+        id: `${h.id}-daftar-${di}-amalan-${ai}`,
+        pilihan: a.pilihan ?? [],
+        bagian: a.bagian ?? [],
+        aktif: true,
+      })),
+    })),
+  }
+}
+
+export function jumlahIsianLokal(hid: string, hari: string): number {
+  const g = globalThis as typeof globalThis & {
+    serambiIsianLokal?: {
+      isian: { pengguna: string; halaqahId: string; hari: string }[]
+    }
+  }
+  const h = ambilData().halaqah.find((x) => x.id === hid)
+  if (!h) return 0
+  return new Set(
+    (g.serambiIsianLokal?.isian ?? [])
+      .filter(
+        (i) =>
+          i.halaqahId === hid &&
+          i.hari === hari &&
+          h.anggota.some(
+            (a) => a.id === i.pengguna && a.aktif && a.ikutMengisi,
+          ),
+      )
+      .map((i) => i.pengguna),
+  ).size
 }

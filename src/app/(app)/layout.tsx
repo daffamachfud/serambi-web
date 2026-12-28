@@ -25,7 +25,7 @@ async function MenuPeran() {
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-bg">
+    <div className="bingkai-aplikasi mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-bg">
       <div className="flex-1">
         <Suspense fallback={null}>{children}</Suspense>
       </div>
