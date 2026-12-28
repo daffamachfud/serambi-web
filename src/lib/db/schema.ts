@@ -50,7 +50,7 @@ export const halaqah = pgTable('halaqah', {
   jadwal: text('jadwal').notNull().default(''),
   tempat: text('tempat').notNull().default(''),
   acuanKalender: text('acuan_kalender').notNull().default('pemerintah_ri'),
-  geserHari: smallint('geser_hari').notNull().default(0),
+  geserBulan: jsonb('geser_bulan').notNull().default({}),
   lat: numeric('lat').notNull(),
   lng: numeric('lng').notNull(),
   zonaWaktu: text('zona_waktu').notNull().default('Asia/Jakarta'),

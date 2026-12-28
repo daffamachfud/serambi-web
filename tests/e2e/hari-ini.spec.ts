@@ -26,7 +26,7 @@ test('anggota mengisi, mengubah, dan mengosongkan amalan harian', async ({
     lng: 107.6191,
     zonaWaktu: 'Asia/Jakarta',
   })
-  const bulan = hijriah(hari, { geserHari: 0 }).bulan
+  const bulan = hijriah(hari, { geserBulan: {} }).bulan
 
   if (bulan === 8 || bulan === 9) {
     await expect(

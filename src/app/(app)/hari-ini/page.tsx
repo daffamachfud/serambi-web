@@ -66,7 +66,7 @@ async function IsiHariIni({ searchParams }: { searchParams: Params }) {
       params.halaqah && params.halaqah !== dipilih.id ? undefined : params.hari,
       hariIni,
     )
-    const { dari, sampai } = rentangData(hari, hariIni, k.halaqah.geserHari)
+    const { dari, sampai } = rentangData(hari, hariIni, k.halaqah.geserBulan)
     const catatan = await bacaCatatanIsian(k, dari, sampai, [
       kunciPekan(hari),
       kunciBulan(hijriah(hari, k.halaqah)),

@@ -244,7 +244,10 @@ const aturSchema = z
     tampil: z.enum(['publik', 'tertutup', 'tersembunyi']),
     bolehMundur: z.number().int().min(0).max(3),
     acuan: z.enum(ACUAN),
-    geserHari: z.number().int().min(-2).max(2),
+    awalBulan: z.object({
+      kunci: z.string().regex(/^1[45]\d{2}-(0[1-9]|1[0-2])$/),
+      geser: z.number().int().min(-2).max(2),
+    }),
   })
   .partial()
 

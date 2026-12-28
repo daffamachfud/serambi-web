@@ -63,7 +63,7 @@ const lokasi = {
   lat: -6.9175,
   lng: 107.6191,
   zonaWaktu: 'Asia/Jakarta',
-  geserHari: 0,
+  geserBulan: {},
   bolehMundur: 2,
   pengingat: '21:00',
 }
@@ -127,8 +127,8 @@ describe('tanggal Hari ini', () => {
     expect(d.jamDiZona(new Date('2026-12-23T11:02:00Z'), 'Asia/Jakarta')).toBe(
       '18.02',
     )
-    expect(d.labelPendekHijriah(hari, 0)).toBe('14 Rajab')
-    expect(d.labelPendekHijriah(hari, -1)).toBe('13 Rajab')
+    expect(d.labelPendekHijriah(hari, {})).toBe('14 Rajab')
+    expect(d.labelPendekHijriah(hari, { '1448-07': 1 })).toBe('13 Rajab')
     expect(d.tautanHariIni('h')).toBe('/hari-ini?halaqah=h')
     expect(d.tautanHariIni('h', hari, hari)).toBe('/hari-ini?halaqah=h')
     expect(d.tautanHariIni('h', '2026-12-22', hari)).toBe(
@@ -157,40 +157,45 @@ describe('tanggal Hari ini', () => {
   })
 
   it('menghitung batas bulan Hijriah dan rentang data', () => {
-    expect(d.hariBulan(hari, 0)).toEqual({
+    expect(d.hariBulan(hari, {})).toEqual({
       awal: '2026-12-10',
       akhir: expect.stringMatching(/^2027-01-0[78]$/),
     })
     for (const geser of [-2, -1, 0, 1, 2]) {
-      const b = d.hariBulan('2027-02-19', geser)
-      expect(hijriah(b.awal, { geserHari: geser })).toMatchObject({
+      const geserBulan = { '1448-09': geser }
+      const b = d.hariBulan('2027-02-19', geserBulan)
+      expect(hijriah(b.awal, { geserBulan })).toMatchObject({
         bulan: 9,
         tanggal: 1,
       })
-      expect(hijriah(b.akhir, { geserHari: geser }).bulan).toBe(9)
+      expect(hijriah(b.akhir, { geserBulan }).bulan).toBe(9)
     }
-    expect(d.rentangData(hari, hari, 0)).toEqual({
+    expect(d.rentangData(hari, hari, {})).toEqual({
       dari: '2026-12-10',
       sampai: hari,
     })
-    expect(d.rentangData('2026-12-10', '2026-12-11', 0).dari).toBe('2026-12-05')
-    expect(d.kunciPeriode(pekanan, hari, 0)).toBe('2026-12-21')
-    expect(d.kunciPeriode(bulanan, hari, 0)).toBe('1448-07')
+    expect(d.rentangData('2026-12-10', '2026-12-11', {}).dari).toBe(
+      '2026-12-05',
+    )
+    expect(d.kunciPeriode(pekanan, hari, {})).toBe('2026-12-21')
+    expect(d.kunciPeriode(bulanan, hari, {})).toBe('1448-07')
   })
 })
 
 describe('daftar dan skor Hari ini', () => {
   it('memakai daftar musiman dan menyimpan amalan lama yang pernah diisi', () => {
     const x = data()
-    expect(d.daftarUntukHari(x.daftar, hari, 0).nama).toBe('Harian')
-    expect(d.daftarUntukHari(x.daftar, '2027-02-08', 0).nama).toBe('Ramadhan')
-    expect(d.daftarUntukHari(x.daftar, '2027-02-08', -1).nama).toBe('Harian')
+    expect(d.daftarUntukHari(x.daftar, hari, {}).nama).toBe('Harian')
+    expect(d.daftarUntukHari(x.daftar, '2027-02-08', {}).nama).toBe('Ramadhan')
+    expect(
+      d.daftarUntukHari(x.daftar, '2027-02-08', { '1448-09': 1 }).nama,
+    ).toBe('Harian')
     const isian = [d.buatIsian(lama, hari, 'ok')]
     expect(
-      d.amalanPadaHari(x.daftar, isian, hari, 0).map((a) => a.id),
+      d.amalanPadaHari(x.daftar, isian, hari, {}).map((a) => a.id),
     ).toContain('lama')
     expect(
-      d.amalanPadaHari(x.daftar, [], hari, 0).map((a) => a.id),
+      d.amalanPadaHari(x.daftar, [], hari, {}).map((a) => a.id),
     ).not.toContain('lama')
   })
 

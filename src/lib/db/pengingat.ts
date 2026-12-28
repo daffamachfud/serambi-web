@@ -134,7 +134,7 @@ export function penyimpanPengingat(
         ...k,
         lat: Number(k.lat),
         lng: Number(k.lng),
-        geserHari: Number(k.geserHari),
+        geserBulan: k.geserBulan ?? {},
       }))
     },
     async klaim(k, hari) {

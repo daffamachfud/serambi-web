@@ -52,7 +52,7 @@ describe('masa berlaku', () => {
       },
     ]
     const ids = (hari: string) =>
-      amalanPadaHari(daftar, [], hari, 0).map((a) => a.id)
+      amalanPadaHari(daftar, [], hari, {}).map((a) => a.id)
     expect(ids('2027-01-11')).toEqual(['tetap', 'dihapus'])
     expect(ids('2027-01-12')).toEqual(['tetap', 'baru'])
   })
@@ -79,7 +79,7 @@ describe('masa berlaku', () => {
         amalan: [],
       },
     ]
-    const id = (hari: string) => daftarUntukHari(daftar, hari, 0).id
+    const id = (hari: string) => daftarUntukHari(daftar, hari, {}).id
     expect(id('2027-01-11')).toBe('h')
     expect(id('2027-01-12')).toBe('lama')
     expect(id('2027-01-15')).toBe('h')

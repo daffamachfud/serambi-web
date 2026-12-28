@@ -177,7 +177,7 @@ export function LayarHariIni({
   const malam = hari === hariIni && w.malam
   const kemarin = tambahHari(hariIni, -1)
   const hijKemarin = hijriah(kemarin, h)
-  const daftar = daftarUntukHari(data.daftar, hari, h.geserHari)
+  const daftar = daftarUntukHari(data.daftar, hari, h.geserBulan)
   const host = sebutanHost(data.host)
   const adaHostLain = data.host.some((x) => !x.saya)
   const gugur = r.semua.filter((a) => r.udzur && a.gugurSaatUdzur)
@@ -190,7 +190,7 @@ export function LayarHariIni({
   )
   const jumlah = r.harian.filter((a) => a.jenis === 'jumlah')
   const awalPekan = kunciPekan(hari)
-  const bulan = hariBulan(hari, h.geserHari)
+  const bulan = hariBulan(hari, h.geserBulan)
 
   function ubahAmalan(a: Amalan, kode: KodeIsian | null) {
     if (!terbuka || !amalanBerlaku(a, hari)) return
@@ -206,7 +206,7 @@ export function LayarHariIni({
   }
 
   function barisPeriode(a: Amalan) {
-    const kunci = kunciPeriode(a, hari, h.geserHari)
+    const kunci = kunciPeriode(a, hari, h.geserBulan)
     const angka =
       data.periode.find((p) => p.amalanId === a.id && p.kunci === kunci)
         ?.angka ?? 0
@@ -303,8 +303,8 @@ export function LayarHariIni({
                 </p>
                 <p className="fn text-sek">
                   {ramadhan
-                    ? `Tarawih malam ini masuk ke ${hij.tanggal} Ramadhan. Ifthor dan amalan siang tadi dicatat di ${labelPendekHijriah(kemarin, h.geserHari)}.`
-                    : `Amalan malam ini masuk ke ${labelPendekHijriah(hari, h.geserHari)}. Amalan siang tadi ada di hari sebelumnya.`}
+                    ? `Tarawih malam ini masuk ke ${hij.tanggal} Ramadhan. Ifthor dan amalan siang tadi dicatat di ${labelPendekHijriah(kemarin, h.geserBulan)}.`
+                    : `Amalan malam ini masuk ke ${labelPendekHijriah(hari, h.geserBulan)}. Amalan siang tadi ada di hari sebelumnya.`}
                 </p>
               </div>
             </div>

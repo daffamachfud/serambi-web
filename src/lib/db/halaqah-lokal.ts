@@ -7,6 +7,7 @@ import {
   type Untuk,
 } from '@/lib/domain/halaqah'
 import type { JenisAkun } from '@/lib/domain/profil'
+import type { GeserBulan } from '@/lib/domain/hijriah'
 import type { DrafAmalan } from '@/lib/domain/kelola-amalan'
 import type { Acuan, UbahHalaqah, UbahPeran } from '@/lib/domain/pengaturan'
 import type { Amalan, DaftarAmalan, DaftarContoh } from '@/lib/domain/types'
@@ -38,7 +39,7 @@ type HalaqahLokal = {
   lng: number
   zonaWaktu: string
   acuan: Acuan
-  geserHari: number
+  geserBulan: GeserBulan
   bolehMundur: number
   anggota: Anggota[]
   daftar: DaftarLokal[]
@@ -125,7 +126,7 @@ function ambilData(): Data {
       lng: Number(h.lng),
       zonaWaktu: 'Asia/Jakarta',
       acuan: 'pemerintah_ri',
-      geserHari: 0,
+      geserBulan: {},
       bolehMundur: h.bolehMundur,
       anggota: h.anggota.map((a) => ({
         id: a.id,
@@ -269,7 +270,7 @@ export async function rpcHalaqahLokal(
       if (!a) return hasil
       hasil.tempat = h.tempat
       hasil.acuan = h.acuan
-      hasil.geserHari = h.geserHari
+      hasil.geserBulan = h.geserBulan
       hasil.lat = h.lat
       hasil.lng = h.lng
       hasil.zonaWaktu = h.zonaWaktu
@@ -354,7 +355,7 @@ export async function rpcHalaqahLokal(
         lng: Number(p.lng),
         zonaWaktu: String(p.zonaWaktu),
         acuan: 'pemerintah_ri',
-        geserHari: 0,
+        geserBulan: {},
         bolehMundur: 2,
         anggota: [
           {
@@ -507,7 +508,7 @@ export async function rpcHalaqahLokal(
         lat: h.lat,
         lng: h.lng,
         zonaWaktu: h.zonaWaktu,
-        geserHari: h.geserHari,
+        geserBulan: h.geserBulan,
         daftar: h.daftar
           .filter((d) => !d.selesai)
           .sort((a, b) => (a.bulanHijriah ?? 0) - (b.bulanHijriah ?? 0))
@@ -607,7 +608,7 @@ export async function rpcHalaqahLokal(
         jadwal: h.jadwal,
         tempat: h.tempat,
         acuan: h.acuan,
-        geserHari: h.geserHari,
+        geserBulan: h.geserBulan,
         bolehMundur: h.bolehMundur,
         lat: h.lat,
         lng: h.lng,
@@ -633,7 +634,14 @@ export async function rpcHalaqahLokal(
           'Untuk tidak bisa diubah selama ada anggota yang tidak sesuai',
         )
       }
-      Object.assign(h, p)
+      const { awalBulan, ...lain } = p
+      Object.assign(h, lain)
+      if (awalBulan) {
+        const geser = { ...h.geserBulan }
+        if (awalBulan.geser) geser[awalBulan.kunci] = awalBulan.geser
+        else delete geser[awalBulan.kunci]
+        h.geserBulan = geser
+      }
       return null
     }
 
@@ -667,7 +675,7 @@ export async function halaqahLokalUntukIsian(hid: string) {
     lat: h.lat,
     lng: h.lng,
     zonaWaktu: h.zonaWaktu,
-    geserHari: h.geserHari,
+    geserBulan: h.geserBulan,
     bolehMundur: h.bolehMundur,
     ikutMengisi: saya.ikutMengisi,
     peran: saya.peran,

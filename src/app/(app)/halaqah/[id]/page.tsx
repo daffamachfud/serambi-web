@@ -24,7 +24,7 @@ import { Group } from '@/components/ui/Group'
 import { Row } from '@/components/ui/Row'
 import { wajibProfil } from '@/lib/auth/wajib-profil'
 import { bacaDetailHalaqah, GalatHalaqah } from '@/lib/db/halaqah'
-import { hijriah, labelHijriah } from '@/lib/domain/hijriah'
+import { hijriah, kunciBulan, labelHijriah } from '@/lib/domain/hijriah'
 import { hariAmalan } from '@/lib/domain/maghrib'
 import { namaAcuan } from '@/lib/domain/pengaturan'
 import { tanggalDiZona, ZONA_JAKARTA } from '@/lib/domain/waktu'
@@ -98,7 +98,8 @@ async function IsiDetail({ params }: { params: Promise<{ id: string }> }) {
   const anggota = orang.filter((o) => o.ikutMengisi)
   const jumlah = h.jumlahAnggota ?? 0
   const sudah = h.sudahIsi ?? 0
-  const geser = h.geserHari ?? 0
+  const geserBulan = h.geserBulan ?? {}
+  const kini = hijriah(hari, { geserBulan })
 
   return (
     <>
@@ -193,7 +194,7 @@ async function IsiDetail({ params }: { params: Promise<{ id: string }> }) {
             >
               <Row
                 judul="Hari ini"
-                nilai={labelHijriah(hijriah(hari, { geserHari: geser }))}
+                nilai={labelHijriah(kini)}
                 href={
                   orang.some((o) => o.saya && o.ikutMengisi)
                     ? `/hari-ini?halaqah=${h.id}`
@@ -207,7 +208,7 @@ async function IsiDetail({ params }: { params: Promise<{ id: string }> }) {
               <Row
                 judul="Acuan kalender"
                 nilai={`${namaAcuan(h.acuan)}${
-                  geser ? `, ${geser > 0 ? '+' : ''}${geser} hari` : ''
+                  geserBulan[kunciBulan(kini)] ? ', disesuaikan' : ''
                 }`}
               />
               <Row judul="Hari berganti" nilai="Saat maghrib" />

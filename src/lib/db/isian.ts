@@ -7,6 +7,7 @@ import type {
   Isian,
   IsianPeriode,
 } from '@/lib/domain/hari-ini'
+import type { GeserBulan } from '@/lib/domain/hijriah'
 import type {
   Amalan,
   Bagian,
@@ -82,7 +83,7 @@ export async function bacaKonteksIsian(
         lat: h.lat,
         lng: h.lng,
         zonaWaktu: h.zonaWaktu,
-        geserHari: h.geserHari,
+        geserBulan: h.geserBulan,
         bolehMundur: h.bolehMundur,
         pengingat: '21:00',
       },
@@ -107,7 +108,7 @@ export async function bacaKonteksIsian(
     supabase
       .from('halaqah')
       .select(
-        'id, ruang_id, lat, lng, zona_waktu, geser_hari, boleh_mundur, pengingat',
+        'id, ruang_id, lat, lng, zona_waktu, geser_bulan, boleh_mundur, pengingat',
       )
       .eq('id', hid)
       .maybeSingle(),
@@ -145,7 +146,7 @@ export async function bacaKonteksIsian(
     lat: Number(h.data.lat),
     lng: Number(h.data.lng),
     zonaWaktu: h.data.zona_waktu,
-    geserHari: Number(h.data.geser_hari),
+    geserBulan: h.data.geser_bulan as GeserBulan,
     bolehMundur: Number(h.data.boleh_mundur),
     pengingat: String(h.data.pengingat ?? '21:00').slice(0, 5),
   }

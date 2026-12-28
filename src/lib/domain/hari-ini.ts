@@ -1,5 +1,5 @@
 import { amalanBerlaku, daftarAktif } from './daftar'
-import { hijriah, namaBulan } from './hijriah'
+import { hijriah, namaBulan, type GeserBulan } from './hijriah'
 import { waktuMaghrib, type LokasiHalaqah } from './maghrib'
 import { jumlahIsian, nilaiIsian, plusIsian, statusIsian } from './nilai'
 import { kunciBulan, kunciPekan } from './periode'
@@ -33,7 +33,7 @@ export type IsianPeriode = {
 export type HalaqahIsi = LokasiHalaqah & {
   id: string
   nama: string
-  geserHari: number
+  geserBulan: GeserBulan
   bolehMundur: number
   pengingat: string
 }
@@ -191,19 +191,19 @@ export function labelSisa(menit: number): string {
 
 export function hariBulan(
   hari: string,
-  geserHari: number,
+  geserBulan: GeserBulan,
 ): { awal: string; akhir: string } {
-  const kunci = kunciBulan(hijriah(hari, { geserHari }))
-  const h = hijriah(hari, { geserHari })
+  const kunci = kunciBulan(hijriah(hari, { geserBulan }))
+  const h = hijriah(hari, { geserBulan })
   let awal = tambahHari(hari, 1 - h.tanggal)
   // Pergeseran kalender tetap mempertahankan urutan hari.
-  while (kunciBulan(hijriah(tambahHari(awal, -1), { geserHari })) === kunci) {
+  while (kunciBulan(hijriah(tambahHari(awal, -1), { geserBulan })) === kunci) {
     awal = tambahHari(awal, -1)
   }
   let akhir = awal
   for (let i = 0; i < 31; i++) {
     const berikut = tambahHari(akhir, 1)
-    if (kunciBulan(hijriah(berikut, { geserHari })) !== kunci) break
+    if (kunciBulan(hijriah(berikut, { geserBulan })) !== kunci) break
     akhir = berikut
   }
   return { awal, akhir }
@@ -212,12 +212,12 @@ export function hariBulan(
 export function rentangData(
   hari: string,
   hariIni: string,
-  geserHari: number,
+  geserBulan: GeserBulan,
 ): { dari: string; sampai: string } {
   const kandidat = [
     tambahHari(hariIni, -6),
     kunciPekan(hari),
-    hariBulan(hari, geserHari).awal,
+    hariBulan(hari, geserBulan).awal,
     hari,
   ].sort()
   return { dari: kandidat[0] ?? hari, sampai: hariIni }
@@ -226,9 +226,9 @@ export function rentangData(
 export function daftarUntukHari(
   daftar: DataHariIni['daftar'],
   hari: string,
-  geserHari: number,
+  geserBulan: GeserBulan,
 ) {
-  const aktif = daftarAktif(daftar, hijriah(hari, { geserHari }).bulan, hari)
+  const aktif = daftarAktif(daftar, hijriah(hari, { geserBulan }).bulan, hari)
   return daftar.find((d) => d.id === aktif.id)!
 }
 
@@ -236,9 +236,9 @@ export function amalanPadaHari(
   daftar: DataHariIni['daftar'],
   isian: Isian[],
   hari: string,
-  geserHari: number,
+  geserBulan: GeserBulan,
 ): Amalan[] {
-  const d = daftarUntukHari(daftar, hari, geserHari)
+  const d = daftarUntukHari(daftar, hari, geserBulan)
   return d.amalan.filter(
     (a) =>
       amalanBerlaku(a, hari) ||
@@ -265,7 +265,7 @@ export function ringkasHari(
     data.daftar,
     data.isian,
     hari,
-    data.halaqah.geserHari,
+    data.halaqah.geserBulan,
   )
   const harian = semua.filter(
     (a) => a.jenis === 'satu' || a.jenis === 'grup' || a.jenis === 'jumlah',
@@ -414,10 +414,10 @@ export function ketukAmalan(a: Amalan, isian?: Isian): KodeIsian | null {
 export function kunciPeriode(
   a: Pick<Amalan, 'jenis'>,
   hari: string,
-  geserHari: number,
+  geserBulan: GeserBulan,
 ): string {
   return a.jenis === 'bulanan'
-    ? kunciBulan(hijriah(hari, { geserHari }))
+    ? kunciBulan(hijriah(hari, { geserBulan }))
     : kunciPekan(hari)
 }
 
@@ -441,8 +441,11 @@ export function awalKapital(teks: string): string {
   return teks.charAt(0).toUpperCase() + teks.slice(1)
 }
 
-export function labelPendekHijriah(hari: string, geserHari: number): string {
-  const h = hijriah(hari, { geserHari })
+export function labelPendekHijriah(
+  hari: string,
+  geserBulan: GeserBulan,
+): string {
+  const h = hijriah(hari, { geserBulan })
   return `${h.tanggal} ${namaBulan(h.bulan)}`
 }
 
@@ -509,7 +512,7 @@ export function totalBulan(
   hari: string,
   hariIni: string,
 ): number {
-  const { awal, akhir } = hariBulan(hari, data.halaqah.geserHari)
+  const { awal, akhir } = hariBulan(hari, data.halaqah.geserBulan)
   return data.isian
     .filter(
       (i) =>

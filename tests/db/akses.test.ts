@@ -1162,9 +1162,15 @@ describe('akses database', () => {
     expect(await baca(azzahra)).toBeNull()
     await ditolak(atur({ nama: 'Diubah' }, azzahra), /Hanya host/)
     const awal = await baca()
-    await q(atur({ geserHari: -1, bolehMundur: 0 }))
+    await q(atur({ awalBulan: { kunci: '1448-09', geser: 1 }, bolehMundur: 0 }))
+    await q(atur({ awalBulan: { kunci: '1448-10', geser: -1 } }))
     // Kunci yang tidak dikirim tetap.
-    expect(await baca()).toEqual({ ...awal, geserHari: -1, bolehMundur: 0 })
+    expect(await baca()).toEqual({
+      ...awal,
+      geserBulan: { '1448-09': 1, '1448-10': -1 },
+      bolehMundur: 0,
+    })
+    await q(atur({ awalBulan: { kunci: '1448-10', geser: 0 } }))
     await q(
       atur({
         nama: ' Haizum Baru ',
@@ -1185,11 +1191,19 @@ describe('akses database', () => {
       tampil: 'tersembunyi',
       acuan: 'muhammadiyah',
       zonaWaktu: 'Asia/Makassar',
-      geserHari: -1,
+      geserBulan: { '1448-09': 1 },
     })
 
     await ditolak(atur({ nama: 'A' }), /2 sampai 80/)
-    await ditolak(atur({ geserHari: 3 }), /paling jauh 2 hari/)
+    await ditolak(
+      atur({ awalBulan: { kunci: '1448-09', geser: 3 } }),
+      /Awal bulan belum benar/,
+    )
+    await ditolak(
+      atur({ awalBulan: { kunci: '1448-13', geser: 1 } }),
+      /Awal bulan belum benar/,
+    )
+    await ditolak(atur({ awalBulan: null }), /Awal bulan belum benar/)
     await ditolak(atur({ bolehMundur: 4 }), /paling lama 3 hari/)
     await ditolak(atur({ acuan: 'lain' }), /Acuan kalender/)
     await ditolak(atur({ untuk: null }), /Pilih ikhwan/)

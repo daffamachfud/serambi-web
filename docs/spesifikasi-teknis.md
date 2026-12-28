@@ -223,7 +223,7 @@ Semua tabel di schema `public`. Kolom waktu pakai `timestamptz`. Kolom tanggal h
 | jadwal | text | contoh "Rabu, 19.30" |
 | tempat | text | |
 | acuan_kalender | text | `ummul_qura`, `pemerintah_ri`, `muhammadiyah` |
-| geser_hari | smallint | -2 sampai 2, default 0 |
+| geser_bulan | jsonb | selisih awal bulan dari acuan, per bulan Hijriah. Contoh `{"1448-09": 1}` berarti 1 Ramadhan 1448 jatuh satu hari setelah acuan. Bulan yang tidak ada mengikuti acuan. Selisih -2 sampai 2, layar menawarkan -1 sampai 1 |
 | lat, lng | numeric | lokasi untuk menghitung maghrib |
 | zona_waktu | text | default `Asia/Jakarta` |
 | boleh_mundur | smallint | 0 sampai 3 hari, default 2 |
@@ -480,18 +480,18 @@ const FMT = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
   timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric',
 })
 
-export function hijriah(hari: string, halaqah: { geserHari: number }) {
-  const d = new Date(tambahHari(hari, halaqah.geserHari) + 'T12:00:00Z')
-  const p = FMT.formatToParts(d)
-  const ambil = (t: string) => Number(p.find(x => x.type === t)?.value)
-  return { tahun: ambil('year'), bulan: ambil('month'), tanggal: ambil('day') }
+type GeserBulan = Readonly<Record<string, number>>   // { '1448-09': 1 }
+
+export function hijriah(hari: string, halaqah: { geserBulan: GeserBulan }) {
+  // Cari bulan terakhir yang awalnya (acuan + geser bulan itu) sudah lewat,
+  // lalu tanggal = selisih hari dari awal bulan + 1. Kode lengkap di hijriah.ts.
 }
 ```
 
-- Label Hijriah dihitung saat ditampilkan, tidak disimpan. Kalau host mengubah `geser_hari`, isian lama tidak perlu diubah.
-- `geser_hari` berlaku untuk semua tanggal, termasuk yang sudah lewat. Hari di batas bulan bisa pindah ke daftar amalan lain, dan isian hari itu tetap tersimpan tetapi tidak tampil di daftar yang baru.
-- Nilai acuan untuk tes (geser 0): 23 Des 2026 = 14 Rajab 1448, 8 Feb 2027 = 1 Ramadhan 1448, 19 Feb 2027 = 12 Ramadhan 1448, 9 Mar 2027 = 1 Syawal 1448. Dengan geser -1, 1 Ramadhan jatuh pada 9 Feb 2027.
-- `acuan_kalender` di v1 hanya label. Semua acuan memakai Ummul Qura, selisihnya diatur lewat `geser_hari`.
+- Label Hijriah dihitung saat ditampilkan, tidak disimpan. Kalau host mengubah `geser_bulan`, isian lama tidak perlu diubah.
+- Geser hanya menggerakkan awal bulan yang diatur, jadi panjang bulan itu dan bulan sebelumnya ikut berubah. Layar pengaturan memberi tahu kalau panjangnya bukan 29 atau 30 hari.
+- Nilai acuan untuk tes (geser 0): 23 Des 2026 = 14 Rajab 1448, 8 Feb 2027 = 1 Ramadhan 1448, 19 Feb 2027 = 12 Ramadhan 1448, 9 Mar 2027 = 1 Syawal 1448. Dengan `{"1448-09": 1}`, 1 Ramadhan jatuh pada 9 Feb 2027 dan 1 Syawal tetap 9 Mar 2027.
+- `acuan_kalender` di v1 hanya label. Semua acuan memakai Ummul Qura, selisihnya diatur lewat `geser_bulan`.
 - Nama bulan: Muharram, Safar, Rabiul Awal, Rabiul Akhir, Jumadil Awal, Jumadil Akhir, Rajab, Syakban, Ramadhan, Syawal, Zulkaidah, Zulhijah.
 
 ### 5.3 Daftar aktif
@@ -603,7 +603,7 @@ Semua action: validasi Zod, cek sesi, cek peran, lalu tulis. Kembalikan `{ ok: t
 | isian.ts | `aturUdzur({ hari, aktif })` | Semua anggota. Berlaku di semua halaqah orang itu |
 | halaqah.ts | `buatHalaqah({ nama, untuk, tampil, sebutan, ikutMengisi, awal })` | `untuk`: `ikhwan`, `akhwat`, atau `campur`. `awal`: `contoh`, `salin:<halaqahId>`, `kosong`. Contoh mengikuti `untuk`. Membuat ruang, halaqah, keanggotaan host, daftar amalan |
 | halaqah.ts | `aturProfilHalaqah({ id, nama, kota, gantiKota, lokasi, jadwal, tempat })` | Mengganti kota ikut mengganti koordinat dan zona waktu untuk maghrib |
-| halaqah.ts | `aturHalaqah(id, { untuk, tampil, bolehMundur, acuan, geserHari })` | Semua kunci opsional, hanya yang dikirim yang berubah. Mengubah `untuk` tidak mengubah daftar amalan. Ditolak kalau masih ada anggota yang tidak sesuai jenis baru. `pengingat` menyusul bersama pengaktifan pengingat email |
+| halaqah.ts | `aturHalaqah(id, { untuk, tampil, bolehMundur, acuan, awalBulan: { kunci, geser } })` | Semua kunci opsional, hanya yang dikirim yang berubah. Mengubah `untuk` tidak mengubah daftar amalan. Ditolak kalau masih ada anggota yang tidak sesuai jenis baru. `pengingat` menyusul bersama pengaktifan pengingat email |
 | keanggotaan.ts | `mintaGabung({ halaqahId, pesan })` | Ditolak kalau pemohon tidak sesuai `untuk` halaqah |
 | keanggotaan.ts | `batalkanPermintaan`, `terimaPermintaan`, `tolakPermintaan` | |
 | keanggotaan.ts | `buatUndangan({ halaqahId, peran })`, `matikanUndangan` | |

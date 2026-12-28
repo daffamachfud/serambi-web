@@ -48,7 +48,7 @@ export function StripHari({
             scroll={false}
             onClick={onPindah}
             aria-current={aktif ? 'date' : undefined}
-            aria-label={`${labelPendekHijriah(d, data.halaqah.geserHari)}${d === hariIni ? ', hari ini' : ''}, ${keadaan}${terbuka ? '' : ', terkunci'}`}
+            aria-label={`${labelPendekHijriah(d, data.halaqah.geserBulan)}${d === hariIni ? ', hari ini' : ''}, ${keadaan}${terbuka ? '' : ', terkunci'}`}
             className={cn(
               'flex min-h-[var(--sentuh)] min-w-0 flex-col items-center gap-1 rounded-xl pt-2 pb-1.5',
               aktif && 'bg-kartu',

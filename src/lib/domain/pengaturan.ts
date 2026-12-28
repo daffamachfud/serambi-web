@@ -1,8 +1,7 @@
 import { kotaHalaqah, type RingkasHalaqah, type Untuk } from './halaqah'
 import { tanggalMasehi } from './hari-ini'
-import { hijriah } from './hijriah'
+import type { GeserBulan } from './hijriah'
 import type { JenisAkun } from './profil'
-import { tambahHari } from './waktu'
 
 export const ACUAN = ['ummul_qura', 'pemerintah_ri', 'muhammadiyah'] as const
 
@@ -31,7 +30,7 @@ export type UbahHalaqah = Partial<{
   jadwal: string
   tempat: string
   acuan: Acuan
-  geserHari: number
+  awalBulan: { kunci: string; geser: number }
   bolehMundur: number
   lat: number
   lng: number
@@ -40,8 +39,9 @@ export type UbahHalaqah = Partial<{
 
 export type UbahPeran = Partial<{ sebutan: string; ikutMengisi: boolean }>
 
-export type DataPengaturan = Required<UbahHalaqah> & {
+export type DataPengaturan = Required<Omit<UbahHalaqah, 'awalBulan'>> & {
   id: string
+  geserBulan: GeserBulan
   sebutan: string | null
   ikutMengisi: boolean
 }
@@ -100,19 +100,6 @@ export function opsiSebutan(pemimpin: string): OpsiSebutan[] {
     },
     { nama: 'Host', keterangan: 'Sebutan netral', ikutMengisi: true },
   ]
-}
-
-// Hari pertama bulan itu: yang sedang berjalan, atau yang berikutnya.
-export function awalBulan(
-  bulan: number,
-  hari: string,
-  geserHari: number,
-): string {
-  const kini = hijriah(hari, { geserHari })
-  let d = hari
-  if (kini.bulan === bulan) return tambahHari(hari, 1 - kini.tanggal)
-  while (hijriah(d, { geserHari }).bulan !== bulan) d = tambahHari(d, 1)
-  return d
 }
 
 export function tanggalLengkap(hari: string): string {

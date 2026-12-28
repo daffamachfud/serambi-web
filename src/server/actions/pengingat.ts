@@ -89,7 +89,7 @@ export async function ujiPengingatEmail(): Promise<HasilPengingat> {
         halaqahId: h.id,
         halaqah: h.nama,
         hari: hariAmalan(new Date(), k.halaqah),
-        geserHari: k.halaqah.geserHari,
+        geserBulan: k.halaqah.geserBulan,
       },
       alamatAplikasi(),
       true,

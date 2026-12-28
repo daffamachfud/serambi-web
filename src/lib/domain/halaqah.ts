@@ -1,3 +1,4 @@
+import type { GeserBulan } from './hijriah'
 import type { JenisAkun } from './profil'
 
 export type Untuk = 'ikhwan' | 'akhwat' | 'campur'
@@ -34,7 +35,7 @@ export type DetailHalaqah = RingkasHalaqah & {
   permintaanId?: string | undefined
   tempat?: string
   acuan?: string
-  geserHari?: number
+  geserBulan?: GeserBulan
   lat?: number
   lng?: number
   zonaWaktu?: string

@@ -11,10 +11,15 @@ import { Sheet } from '@/components/ui/Sheet'
 import { Switch } from '@/components/ui/Switch'
 import { useToast } from '@/components/ui/Toast'
 import { kotaHalaqah, pilihanUntuk, type Untuk } from '@/lib/domain/halaqah'
-import { hijriah, labelHijriah } from '@/lib/domain/hijriah'
+import {
+  daftarBulan,
+  hijriah,
+  labelHijriah,
+  namaBulan,
+  type AwalBulan,
+} from '@/lib/domain/hijriah'
 import {
   ACUAN,
-  awalBulan,
   namaAcuan,
   OPSI_ACUAN,
   opsiSebutan,
@@ -24,12 +29,19 @@ import {
   type DataPengaturan,
 } from '@/lib/domain/pengaturan'
 import type { JenisAkun } from '@/lib/domain/profil'
+import { tambahHari } from '@/lib/domain/waktu'
 import {
   aturHalaqah,
   aturPeranSaya,
   aturProfilHalaqah,
 } from '@/server/actions/halaqah'
 import { useAksi } from './useAksi'
+
+const OPSI_AWAL = [
+  { geser: -1, keterangan: '1 hari lebih awal dari kalender' },
+  { geser: 0, keterangan: 'Sesuai kalender' },
+  { geser: 1, keterangan: '1 hari lebih lambat dari kalender' },
+] as const
 
 const NAMA_UNTUK: Record<Untuk, string> = {
   ikhwan: 'Ikhwan',
@@ -164,7 +176,10 @@ export function PengaturanHalaqah({ data, jenis, hari, maghrib }: Props) {
   const [lembar, setLembar] = useState<'profil' | 'acuan' | 'sebutan' | null>(
     null,
   )
-  const [geser, setGeser] = useState<number | null>(null)
+  const [bulan, setBulan] = useState<AwalBulan | null>(null)
+  const [tanya, setTanya] = useState<{ kunci: string; geser: number } | null>(
+    null,
+  )
   // Pilihan langsung terlihat sambil disimpan, lalu kembali kalau ditolak.
   const [d, tampil] = useOptimistic(
     data,
@@ -188,8 +203,21 @@ export function PengaturanHalaqah({ data, jenis, hari, maghrib }: Props) {
     }, selesai)
   }
 
+  function simpanAwal(awalBulan: { kunci: string; geser: number }) {
+    jalankan(() => {
+      tampil({ geserBulan: setelah(awalBulan) })
+      return aturHalaqah(d.id, { awalBulan })
+    }, selesai)
+  }
+
   const kini = hijriah(hari, d)
-  const nanti = hijriah(hari, { geserHari: geser ?? d.geserHari })
+  const daftar = daftarBulan(hari, d.geserBulan, 4)
+  const janggal = daftar.find((b) => b.panjang < 29 || b.panjang > 30)
+  const setelah = (u: { kunci: string; geser: number }) => ({
+    ...d.geserBulan,
+    [u.kunci]: u.geser,
+  })
+  const nanti = tanya ? hijriah(hari, { geserBulan: setelah(tanya) }) : kini
   const sebutan = d.sebutan || 'Host'
   const daftarSebutan = opsiSebutan(sebutanPemimpin(d.untuk, jenis))
   if (!daftarSebutan.some((s) => s.nama === sebutan)) {
@@ -215,19 +243,7 @@ export function PengaturanHalaqah({ data, jenis, hari, maghrib }: Props) {
 
       <section className="flex flex-col gap-2">
         <h2 className="fn px-4 text-sek">Kalender</h2>
-        <Segmented
-          label="Sesuaikan tanggal"
-          nilai={String(d.geserHari)}
-          onChange={(n) => {
-            if (Number(n) !== d.geserHari) setGeser(Number(n))
-          }}
-          opsi={[
-            { nilai: '-1', label: 'Mundur 1 hari' },
-            { nilai: '0', label: 'Sesuai acuan' },
-            { nilai: '1', label: 'Maju 1 hari' },
-          ]}
-        />
-        <Group catatan="Sesuaikan kalau awal bulan menurut sidang isbat berbeda dari kalender. Semua anggota ikut tanggal yang sama.">
+        <Group>
           <Row
             judul="Acuan"
             nilai={namaAcuan(d.acuan)}
@@ -235,12 +251,33 @@ export function PengaturanHalaqah({ data, jenis, hari, maghrib }: Props) {
             onClick={() => setLembar('acuan')}
           />
           <Row judul="Hari ini" nilai={labelHijriah(kini)} />
-          <Row
-            judul="1 Ramadhan"
-            nilai={tanggalLengkap(awalBulan(9, hari, d.geserHari))}
-          />
           <Row judul="Hari berganti" nilai={`Maghrib, ${maghrib}`} />
         </Group>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <Group
+          judul="Tanggal 1"
+          catatan="Ubah kalau sidang isbat menetapkan hari yang berbeda. Hanya bulan itu yang berubah, dan semua anggota ikut tanggal yang sama."
+        >
+          {daftar.map((b) => (
+            <Row
+              key={b.kunci}
+              judul={`${namaBulan(b.bulan)} ${b.tahun}`}
+              subjudul={b.mulai === b.acuan ? undefined : 'Disesuaikan'}
+              nilai={tanggalLengkap(b.mulai)}
+              chevron
+              onClick={() => setBulan(b)}
+            />
+          ))}
+        </Group>
+        {janggal ? (
+          <p role="status" className="fn px-4 text-merah">
+            {namaBulan(janggal.bulan)} jadi {janggal.panjang} hari. Sebulan
+            biasanya 29 atau 30 hari, jadi periksa juga tanggal 1 bulan sebelum
+            atau sesudahnya.
+          </p>
+        ) : null}
       </section>
 
       <section className="flex flex-col gap-2">
@@ -347,7 +384,7 @@ export function PengaturanHalaqah({ data, jenis, hari, maghrib }: Props) {
         onTutup={tutup}
       >
         <div className="pt-2">
-          <Group catatan="Ketiganya memakai perhitungan yang sama di Serambi. Kalau tanggalnya berbeda, atur lewat Mundur atau Maju 1 hari.">
+          <Group catatan="Ketiganya memakai perhitungan yang sama di Serambi. Kalau tanggalnya berbeda, ubah tanggal 1 bulan itu.">
             <div role="radiogroup" aria-label="Acuan kalender">
               {ACUAN.map((acuan) => (
                 <Pilihan
@@ -386,20 +423,58 @@ export function PengaturanHalaqah({ data, jenis, hari, maghrib }: Props) {
         </div>
       </Sheet>
 
+      <Sheet
+        terbuka={bulan !== null}
+        judul={bulan ? `1 ${namaBulan(bulan.bulan)} ${bulan.tahun}` : ''}
+        onTutup={() => setBulan(null)}
+      >
+        {bulan ? (
+          <div className="pt-2">
+            <Group>
+              <div role="radiogroup" aria-label="Tanggal 1">
+                {OPSI_AWAL.map((o) => {
+                  const mulai = tambahHari(bulan.acuan, o.geser)
+                  return (
+                    <Pilihan
+                      key={o.geser}
+                      judul={tanggalLengkap(mulai)}
+                      subjudul={o.keterangan}
+                      aktif={mulai === bulan.mulai}
+                      pilih={() => {
+                        setBulan(null)
+                        if (mulai === bulan.mulai) return
+                        const ubah = { kunci: bulan.kunci, geser: o.geser }
+                        const h = hijriah(hari, { geserBulan: setelah(ubah) })
+                        // Tanya dulu hanya kalau tanggal hari ini ikut berubah.
+                        if (labelHijriah(h) === labelHijriah(kini)) {
+                          simpanAwal(ubah)
+                        } else {
+                          setTanya(ubah)
+                        }
+                      }}
+                    />
+                  )
+                })}
+              </div>
+            </Group>
+          </div>
+        ) : null}
+      </Sheet>
+
       <AlertDialog
-        terbuka={geser !== null}
-        judul="Ubah tanggal halaqah?"
+        terbuka={tanya !== null}
+        judul="Ubah tanggal hari ini?"
         pesan={`Hari ini menjadi ${labelHijriah(nanti)} untuk semua anggota.${
           nanti.bulan !== kini.bulan
             ? ' Bulannya berganti, jadi daftar amalan hari ini bisa ikut berganti.'
             : ''
-        } Tanggal hari yang sudah lewat ikut bergeser, isian anggota tetap tersimpan.`}
+        } Isian anggota tetap tersimpan.`}
         aksi="Ubah"
-        onBatal={() => setGeser(null)}
+        onBatal={() => setTanya(null)}
         onAksi={() => {
-          const geserHari = geser
-          setGeser(null)
-          if (geserHari !== null) atur({ geserHari })
+          const ubah = tanya
+          setTanya(null)
+          if (ubah) simpanAwal(ubah)
         }}
       />
     </div>

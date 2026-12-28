@@ -10,7 +10,7 @@ const hari = hariAmalan(new Date(), {
   zonaWaktu: 'Asia/Jakarta',
 })
 const kemarin = tambahHari(hari, -1)
-const bulan = hijriah(hari, { geserHari: 0 }).bulan
+const bulan = hijriah(hari, { geserBulan: {} }).bulan
 
 async function buka(page: Page, id: string) {
   await page.goto(`/halaqah/${id}`)

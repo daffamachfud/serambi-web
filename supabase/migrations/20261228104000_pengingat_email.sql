@@ -132,7 +132,7 @@ begin
         'lat', h.lat,
         'lng', h.lng,
         'zonaWaktu', h.zona_waktu,
-        'geserHari', h.geser_hari,
+        'geserBulan', h.geser_bulan,
         'pengingat', to_char(h.pengingat, 'HH24:MI'),
         'sudahIsi', coalesce((
           select jsonb_agg(distinct i.hari::text)

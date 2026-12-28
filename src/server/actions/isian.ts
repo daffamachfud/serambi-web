@@ -106,7 +106,7 @@ export async function isiAmalan(input: {
   const d = p.data
   return jalankan(async () => {
     const k = await konteksTerbuka(d.halaqahId, d.hari)
-    const daftar = daftarUntukHari(k.daftar, d.hari, k.halaqah.geserHari)
+    const daftar = daftarUntukHari(k.daftar, d.hari, k.halaqah.geserBulan)
     const a = daftar.amalan.find(
       (x) => x.id === d.amalanId && amalanBerlaku(x, d.hari),
     )
@@ -145,7 +145,7 @@ export async function isiPeriode(input: {
   const d = p.data
   return jalankan(async () => {
     const k = await konteksTerbuka(d.halaqahId, d.hari)
-    const daftar = daftarUntukHari(k.daftar, d.hari, k.halaqah.geserHari)
+    const daftar = daftarUntukHari(k.daftar, d.hari, k.halaqah.geserBulan)
     const a = daftar.amalan.find(
       (x) => x.id === d.amalanId && amalanBerlaku(x, d.hari),
     )
@@ -157,7 +157,7 @@ export async function isiPeriode(input: {
     }
     await tulisPeriode(
       a.id,
-      kunciPeriode(a, d.hari, k.halaqah.geserHari),
+      kunciPeriode(a, d.hari, k.halaqah.geserBulan),
       d.angka,
     )
     return { ok: true }

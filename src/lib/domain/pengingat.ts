@@ -1,4 +1,4 @@
-import { hijriah, labelHijriah } from './hijriah'
+import { hijriah, labelHijriah, type GeserBulan } from './hijriah'
 import { hariAmalan, type LokasiHalaqah } from './maghrib'
 import type { DaftarAmalan } from './types'
 import { tambahHari, tanggalDiZona } from './waktu'
@@ -9,7 +9,7 @@ export type KandidatPengingat = LokasiHalaqah & {
   nama: string
   halaqahId: string
   halaqah: string
-  geserHari: number
+  geserBulan: GeserBulan
   pengingat: string
   sudahIsi: string[]
   udzur: string[]
@@ -21,7 +21,7 @@ export type TujuanPengingat = {
   halaqahId: string
   halaqah: string
   hari: string
-  geserHari: number
+  geserBulan: GeserBulan
 }
 
 export type EmailPengingat = {

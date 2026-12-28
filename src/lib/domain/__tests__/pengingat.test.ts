@@ -17,7 +17,7 @@ function kandidat(ubah: Partial<KandidatPengingat> = {}): KandidatPengingat {
     lat: -6.9175,
     lng: 107.6191,
     zonaWaktu: 'Asia/Jakarta',
-    geserHari: 0,
+    geserBulan: {},
     pengingat: '21:00',
     sudahIsi: [],
     udzur: [],
@@ -118,7 +118,7 @@ describe('pengingat email', () => {
         halaqahId: 'h1',
         halaqah: 'Haizum\n& teman',
         hari: '2026-12-23',
-        geserHari: 0,
+        geserBulan: {},
       },
       'https://contoh.com/',
     )
@@ -130,7 +130,12 @@ describe('pengingat email', () => {
     expect(e.html).not.toContain('<b>')
     const uji = buatEmailPengingat(
       'Raka',
-      { halaqahId: 'h1', halaqah: 'Haizum', hari: '2026-12-23', geserHari: 0 },
+      {
+        halaqahId: 'h1',
+        halaqah: 'Haizum',
+        hari: '2026-12-23',
+        geserBulan: {},
+      },
       'https://contoh.com',
       true,
     )

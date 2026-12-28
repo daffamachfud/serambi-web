@@ -1,6 +1,6 @@
 import type { Untuk } from './halaqah'
 import { formatAngka } from './hari-ini'
-import { namaBulan } from './hijriah'
+import { namaBulan, type GeserBulan } from './hijriah'
 import type {
   Amalan,
   AmalanContoh,
@@ -33,7 +33,7 @@ export type DataKelola = {
   lat: number
   lng: number
   zonaWaktu: string
-  geserHari: number
+  geserBulan: GeserBulan
   daftar: DaftarKelola[]
 }
 
