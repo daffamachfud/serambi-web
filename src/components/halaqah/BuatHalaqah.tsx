@@ -2,15 +2,17 @@
 
 import { useState, useTransition, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Plus } from '@phosphor-icons/react'
+import { Plus } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
 import { Group } from '@/components/ui/Group'
 import { kelasKolom, Kolom } from '@/components/ui/Kolom'
+import { Pilihan } from '@/components/ui/Pilihan'
 import { Row } from '@/components/ui/Row'
 import { Segmented } from '@/components/ui/Segmented'
 import { Sheet } from '@/components/ui/Sheet'
 import { Switch } from '@/components/ui/Switch'
 import { kotaHalaqah, pilihanUntuk, type Untuk } from '@/lib/domain/halaqah'
+import { opsiSebutan, sebutanPemimpin } from '@/lib/domain/pengaturan'
 import type { JenisAkun } from '@/lib/domain/profil'
 import { buatHalaqah } from '@/server/actions/halaqah'
 
@@ -20,36 +22,6 @@ type Props = {
   awalTerbuka?: boolean
 }
 
-function Pilihan({
-  judul,
-  subjudul,
-  aktif,
-  pilih,
-}: {
-  judul: string
-  subjudul?: string
-  aktif: boolean
-  pilih: () => void
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={aktif}
-      onClick={pilih}
-      className="flex min-h-[var(--sentuh)] w-full items-center gap-3 border-b border-garis px-4 py-2 text-left last:border-b-0"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="bd block">{judul}</span>
-        {subjudul ? (
-          <span className="fn block text-sek">{subjudul}</span>
-        ) : null}
-      </span>
-      {aktif ? <Check size={20} className="text-tint" aria-hidden /> : null}
-    </button>
-  )
-}
-
 export function BuatHalaqah({ jenis, sumber, awalTerbuka = false }: Props) {
   const router = useRouter()
   const [terbuka, setTerbuka] = useState(awalTerbuka)
@@ -57,9 +29,7 @@ export function BuatHalaqah({ jenis, sumber, awalTerbuka = false }: Props) {
   const [untuk, setUntuk] = useState<Untuk>(jenis)
   const [tampil, setTampil] = useState<'tertutup' | 'tersembunyi'>('tertutup')
   const [awal, setAwal] = useState('contoh')
-  const [sebutan, setSebutan] = useState(
-    jenis === 'akhwat' ? 'Murabbiyah' : 'Murabbi',
-  )
+  const [sebutan, setSebutan] = useState(sebutanPemimpin(jenis, jenis))
   const [ikutMengisi, setIkutMengisi] = useState(false)
   const [kota, setKota] = useState('bandung')
   const [lokasi, setLokasi] = useState('')
@@ -110,7 +80,7 @@ export function BuatHalaqah({ jenis, sumber, awalTerbuka = false }: Props) {
     })
   }
 
-  const pemimpin = untuk === 'akhwat' ? 'Murabbiyah' : 'Murabbi'
+  const pemimpin = sebutanPemimpin(untuk, jenis)
 
   return (
     <>
@@ -143,7 +113,7 @@ export function BuatHalaqah({ jenis, sumber, awalTerbuka = false }: Props) {
               onChange={(nilai) => {
                 setUntuk(nilai)
                 if (sebutan === 'Murabbi' || sebutan === 'Murabbiyah') {
-                  setSebutan(nilai === 'akhwat' ? 'Murabbiyah' : 'Murabbi')
+                  setSebutan(sebutanPemimpin(nilai, jenis))
                 }
               }}
               opsi={pilihanUntuk(jenis).map((nilai) => ({
@@ -246,27 +216,15 @@ export function BuatHalaqah({ jenis, sumber, awalTerbuka = false }: Props) {
 
           <Group judul="Sebutan untukmu">
             <div role="radiogroup" aria-label="Sebutan untukmu">
-              {[
-                [
-                  pemimpin,
-                  'Memantau dan mengatur, biasanya tidak ikut mengisi',
-                ],
-                [
-                  'PJ',
-                  'Penanggung jawab halaqah, ikut mengisi seperti anggota',
-                ],
-                ['Koordinator', 'Untuk grup yang dikelola teman sebaya'],
-                ['Pendamping', 'Untuk mentoring kampus atau sekolah'],
-                ['Host', 'Sebutan netral'],
-              ].map(([nilai, keterangan]) => (
+              {opsiSebutan(pemimpin).map((s) => (
                 <Pilihan
-                  key={nilai}
-                  judul={nilai ?? 'Host'}
-                  subjudul={keterangan}
-                  aktif={sebutan === nilai}
+                  key={s.nama}
+                  judul={s.nama}
+                  subjudul={s.keterangan}
+                  aktif={sebutan === s.nama}
                   pilih={() => {
-                    setSebutan(nilai ?? 'Host')
-                    setIkutMengisi(nilai !== pemimpin)
+                    setSebutan(s.nama)
+                    setIkutMengisi(s.ikutMengisi)
                   }}
                 />
               ))}

@@ -7,12 +7,18 @@ import { z } from 'zod'
 import { contohUntuk } from '@/data/contoh-untuk'
 import { bacaProfil } from '@/lib/auth/profil'
 import { bacaSesi } from '@/lib/auth/sesi'
-import { GalatHalaqah, rpcHalaqah } from '@/lib/db/halaqah'
+import {
+  GalatHalaqah,
+  rpcHalaqah,
+  tulisPengaturan,
+  tulisPeranSaya,
+} from '@/lib/db/halaqah'
 import {
   kotaHalaqah,
   sesuaiHalaqah,
   tujuanUndangan,
 } from '@/lib/domain/halaqah'
+import { ACUAN, susunLokasi } from '@/lib/domain/pengaturan'
 import { profilLengkap } from '@/lib/domain/profil'
 
 export type HasilHalaqah =
@@ -98,10 +104,7 @@ export async function buatHalaqah(
 
   const daftar = contohUntuk[d.untuk]
 
-  const lokasi =
-    d.lokasi && d.lokasi.toLowerCase() !== kota.nama.toLowerCase()
-      ? `${d.lokasi}, ${kota.nama}`
-      : kota.nama
+  const lokasi = susunLokasi(d.lokasi, kota.nama)
 
   return jalankan(() =>
     rpcHalaqah<string>('buat_halaqah', {
@@ -198,6 +201,79 @@ export async function keluarHalaqah(id: string): Promise<HasilHalaqah> {
   const p = idSchema.safeParse(id)
   if (!p.success) return tidakSah
   return jalankan(() => rpcHalaqah('keluar_halaqah', { hid: p.data }))
+}
+
+const profilSchema = z.object({
+  id: idSchema,
+  nama: buatSchema.shape.nama,
+  // Kosong berarti kota tidak diganti dan `lokasi` dipakai apa adanya.
+  kota: z.string().max(40),
+  gantiKota: z.boolean(),
+  lokasi: z.string().trim().max(120),
+  jadwal: z.string().trim().max(80),
+  tempat: z.string().trim().max(120),
+})
+
+export async function aturProfilHalaqah(
+  input: z.input<typeof profilSchema>,
+): Promise<HasilHalaqah> {
+  const p = profilSchema.safeParse(input)
+  if (!p.success) {
+    const pesan = p.error.issues[0]?.message ?? ''
+    return pesan.startsWith('Nama halaqah') ? { ok: false, pesan } : tidakSah
+  }
+  const d = p.data
+  const kota = kotaHalaqah.find((k) => k.id === d.kota)
+  if (d.kota && !kota) return { ok: false, pesan: 'Pilih kota halaqah kamu' }
+  return jalankan(() =>
+    tulisPengaturan(d.id, {
+      nama: d.nama,
+      lokasi: kota ? susunLokasi(d.lokasi, kota.nama) : d.lokasi,
+      jadwal: d.jadwal,
+      tempat: d.tempat,
+      ...(kota && d.gantiKota
+        ? { lat: kota.lat, lng: kota.lng, zonaWaktu: kota.zona }
+        : {}),
+    }),
+  )
+}
+
+const aturSchema = z
+  .object({
+    untuk: z.enum(['ikhwan', 'akhwat', 'campur']),
+    tampil: z.enum(['publik', 'tertutup', 'tersembunyi']),
+    bolehMundur: z.number().int().min(0).max(3),
+    acuan: z.enum(ACUAN),
+    geserHari: z.number().int().min(-2).max(2),
+  })
+  .partial()
+
+export async function aturHalaqah(
+  id: string,
+  ubah: z.input<typeof aturSchema>,
+): Promise<HasilHalaqah> {
+  const p = z.object({ id: idSchema, ubah: aturSchema }).safeParse({ id, ubah })
+  if (!p.success) return tidakSah
+  return jalankan(() => tulisPengaturan(p.data.id, p.data.ubah))
+}
+
+export async function aturPeranSaya(
+  id: string,
+  ubah: { sebutan?: string; ikutMengisi?: boolean },
+): Promise<HasilHalaqah> {
+  const p = z
+    .object({
+      id: idSchema,
+      ubah: z
+        .object({
+          sebutan: z.string().trim().min(1).max(40),
+          ikutMengisi: z.boolean(),
+        })
+        .partial(),
+    })
+    .safeParse({ id, ubah })
+  if (!p.success) return tidakSah
+  return jalankan(() => tulisPeranSaya(p.data.id, p.data.ubah))
 }
 
 export async function masukLewatUndangan(form: FormData) {

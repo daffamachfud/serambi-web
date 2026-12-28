@@ -1141,6 +1141,98 @@ describe('akses database', () => {
     },
   )
 
+  tes('pengaturan halaqah hanya diubah host', async () => {
+    const baca = async (hid = haizum) =>
+      (await q(`select public.pengaturan_halaqah('${hid}') as d`))[0]
+        ?.d as Record<string, unknown> | null
+    const atur = (p: Baris, hid = haizum) =>
+      `select public.atur_halaqah('${hid}', '${JSON.stringify(p)}')`
+
+    await sebagai(raka)
+    expect(await baca()).toBeNull()
+    await ditolak(atur({ nama: 'Diubah' }), /Hanya host/)
+    await ditolak(
+      `select public.atur_peran_saya('${haizum}', '{"sebutan":"PJ"}')`,
+      /Hanya host/,
+    )
+    await sebagai(null)
+    await ditolak(atur({ nama: 'Diubah' }), /permission denied/)
+
+    await sebagai(hanif)
+    expect(await baca(azzahra)).toBeNull()
+    await ditolak(atur({ nama: 'Diubah' }, azzahra), /Hanya host/)
+    const awal = await baca()
+    await q(atur({ geserHari: -1, bolehMundur: 0 }))
+    // Kunci yang tidak dikirim tetap.
+    expect(await baca()).toEqual({ ...awal, geserHari: -1, bolehMundur: 0 })
+    await q(
+      atur({
+        nama: ' Haizum Baru ',
+        lokasi: 'Makassar',
+        jadwal: '',
+        tampil: 'tersembunyi',
+        acuan: 'muhammadiyah',
+        lat: -5.1477,
+        lng: 119.4327,
+        zonaWaktu: 'Asia/Makassar',
+      }),
+    )
+    expect(await baca()).toMatchObject({
+      nama: 'Haizum Baru',
+      lokasi: 'Makassar',
+      jadwal: '',
+      tempat: awal?.tempat,
+      tampil: 'tersembunyi',
+      acuan: 'muhammadiyah',
+      zonaWaktu: 'Asia/Makassar',
+      geserHari: -1,
+    })
+
+    await ditolak(atur({ nama: 'A' }), /2 sampai 80/)
+    await ditolak(atur({ geserHari: 3 }), /paling jauh 2 hari/)
+    await ditolak(atur({ bolehMundur: 4 }), /paling lama 3 hari/)
+    await ditolak(atur({ acuan: 'lain' }), /Acuan kalender/)
+    await ditolak(atur({ untuk: null }), /Pilih ikhwan/)
+    await ditolak(
+      atur({ lat: 1, lng: 1, zonaWaktu: 'Asia/TidakAda' }),
+      /Kota belum benar/,
+    )
+    await ditolak(atur({ zonaWaktu: 'Asia/Jakarta' }), /Kota belum benar/)
+
+    // Untuk terkunci selama ada anggota yang tidak sesuai.
+    await ditolak(atur({ untuk: 'akhwat' }), /tidak sesuai/)
+    await q(atur({ untuk: 'campur' }))
+    const kode = String(
+      (await q(`select public.buat_undangan('${haizum}', 'anggota') as t`))[0]
+        ?.t,
+    )
+    await sebagai(nadia)
+    await q(`select public.gabung_undangan('${kode}')`)
+    await sebagai(hanif)
+    await ditolak(atur({ untuk: 'ikhwan' }), /tidak sesuai/)
+
+    await q(
+      `select public.atur_peran_saya('${haizum}', '{"sebutan":"Koordinator","ikutMengisi":true}')`,
+    )
+    await q(
+      `select public.atur_peran_saya('${haizum}', '{"ikutMengisi":false}')`,
+    )
+    expect(await baca()).toMatchObject({
+      sebutan: 'Koordinator',
+      ikutMengisi: false,
+    })
+    await ditolak(
+      `select public.atur_peran_saya('${haizum}', '{"sebutan":"${'x'.repeat(41)}"}')`,
+      /terlalu panjang/,
+    )
+    // Peran host lain tidak ikut berubah.
+    expect(
+      await q(
+        `select sebutan from public.keanggotaan where halaqah_id = '${haizum}' and profile_id = '${fajar}'`,
+      ),
+    ).toEqual([{ sebutan: 'PJ' }])
+  })
+
   tes('host terakhir tidak bisa keluar', async () => {
     await sebagai(hanif)
     await q(`select public.keluar_halaqah('${haizum}')`)

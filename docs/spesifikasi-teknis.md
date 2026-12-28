@@ -415,6 +415,8 @@ Buat fungsi SQL `security definer` dengan `search_path` terkunci:
 
 Kelola amalan memakai fungsi `security invoker` yang khusus host: `kelola_amalan`, `simpan_amalan`, `hapus_amalan`, `urutkan_amalan`, `buat_daftar_musiman` (menyalin daftar harian), dan `hapus_daftar_musiman`.
 
+Pengaturan memakai `pengaturan_halaqah`, `atur_halaqah`, dan `atur_peran_saya`, juga `security invoker` dan khusus host.
+
 ### 4.3 Aturan akses (RLS)
 
 Nyalakan RLS di semua tabel. Ringkasan:
@@ -487,6 +489,7 @@ export function hijriah(hari: string, halaqah: { geserHari: number }) {
 ```
 
 - Label Hijriah dihitung saat ditampilkan, tidak disimpan. Kalau host mengubah `geser_hari`, isian lama tidak perlu diubah.
+- `geser_hari` berlaku untuk semua tanggal, termasuk yang sudah lewat. Hari di batas bulan bisa pindah ke daftar amalan lain, dan isian hari itu tetap tersimpan tetapi tidak tampil di daftar yang baru.
 - Nilai acuan untuk tes (geser 0): 23 Des 2026 = 14 Rajab 1448, 8 Feb 2027 = 1 Ramadhan 1448, 19 Feb 2027 = 12 Ramadhan 1448, 9 Mar 2027 = 1 Syawal 1448. Dengan geser -1, 1 Ramadhan jatuh pada 9 Feb 2027.
 - `acuan_kalender` di v1 hanya label. Semua acuan memakai Ummul Qura, selisihnya diatur lewat `geser_hari`.
 - Nama bulan: Muharram, Safar, Rabiul Awal, Rabiul Akhir, Jumadil Awal, Jumadil Akhir, Rajab, Syakban, Ramadhan, Syawal, Zulkaidah, Zulhijah.
@@ -599,13 +602,13 @@ Semua action: validasi Zod, cek sesi, cek peran, lalu tulis. Kembalikan `{ ok: t
 | isian.ts | `isiPeriode({ amalanId, kunci, angka })` | Untuk pekanan dan bulanan |
 | isian.ts | `aturUdzur({ hari, aktif })` | Semua anggota. Berlaku di semua halaqah orang itu |
 | halaqah.ts | `buatHalaqah({ nama, untuk, tampil, sebutan, ikutMengisi, awal })` | `untuk`: `ikhwan`, `akhwat`, atau `campur`. `awal`: `contoh`, `salin:<halaqahId>`, `kosong`. Contoh mengikuti `untuk`. Membuat ruang, halaqah, keanggotaan host, daftar amalan |
-| halaqah.ts | `aturKalender({ halaqahId, acuan, geserHari })` | |
-| halaqah.ts | `aturHalaqah({ halaqahId, untuk, tampil, pengingat, bolehMundur })` | Mengubah `untuk` tidak mengubah daftar amalan. Ditolak kalau masih ada anggota yang tidak sesuai jenis baru |
+| halaqah.ts | `aturProfilHalaqah({ id, nama, kota, gantiKota, lokasi, jadwal, tempat })` | Mengganti kota ikut mengganti koordinat dan zona waktu untuk maghrib |
+| halaqah.ts | `aturHalaqah(id, { untuk, tampil, bolehMundur, acuan, geserHari })` | Semua kunci opsional, hanya yang dikirim yang berubah. Mengubah `untuk` tidak mengubah daftar amalan. Ditolak kalau masih ada anggota yang tidak sesuai jenis baru. `pengingat` menyusul bersama pengaktifan pengingat email |
 | keanggotaan.ts | `mintaGabung({ halaqahId, pesan })` | Ditolak kalau pemohon tidak sesuai `untuk` halaqah |
 | keanggotaan.ts | `batalkanPermintaan`, `terimaPermintaan`, `tolakPermintaan` | |
 | keanggotaan.ts | `buatUndangan({ halaqahId, peran })`, `matikanUndangan` | |
 | keanggotaan.ts | `gabungLewatUndangan({ token })` | Ditolak kalau pengguna tidak sesuai `untuk` halaqah |
-| keanggotaan.ts | `aturPeranSaya({ halaqahId, sebutan, ikutMengisi })` | Khusus host |
+| halaqah.ts | `aturPeranSaya(id, { sebutan, ikutMengisi })` | Khusus host, hanya keanggotaannya sendiri |
 | keanggotaan.ts | `keluarHalaqah({ halaqahId })` | Isian tetap tersimpan |
 | amalan.ts | `simpanAmalan({ daftarId, amalan })` | Buat atau ubah. Validasi: nama wajib, grup minimal satu bagian, pilihan tanpa nama dibuang |
 | amalan.ts | `hapusAmalan`, `urutkanAmalan` | Hapus berarti `aktif = false` |

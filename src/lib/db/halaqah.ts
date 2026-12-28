@@ -6,6 +6,11 @@ import type {
   InfoUndangan,
   RingkasHalaqah,
 } from '@/lib/domain/halaqah'
+import type {
+  DataPengaturan,
+  UbahHalaqah,
+  UbahPeran,
+} from '@/lib/domain/pengaturan'
 import { supabaseSiap } from '@/lib/supabase/env'
 import { buatKlienServer } from '@/lib/supabase/server'
 
@@ -63,4 +68,17 @@ export function bacaDetailHalaqah(id: string, hari: string) {
 
 export function bacaUndangan(token: string) {
   return rpcHalaqah<InfoUndangan | null>('lihat_undangan', { kode: token })
+}
+
+// Null kalau halaqah tidak ada atau pengguna bukan host di sana.
+export function bacaPengaturan(id: string) {
+  return rpcHalaqah<DataPengaturan | null>('pengaturan_halaqah', { hid: id })
+}
+
+export function tulisPengaturan(id: string, ubah: UbahHalaqah) {
+  return rpcHalaqah<null>('atur_halaqah', { hid: id, p: ubah })
+}
+
+export function tulisPeranSaya(id: string, ubah: UbahPeran) {
+  return rpcHalaqah<null>('atur_peran_saya', { hid: id, p: ubah })
 }

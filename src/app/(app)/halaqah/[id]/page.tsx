@@ -3,6 +3,7 @@ import Link from 'next/link'
 import {
   CalendarDots,
   Clock,
+  GearSix,
   ListChecks,
   UsersThree,
 } from '@phosphor-icons/react/dist/ssr'
@@ -25,16 +26,11 @@ import { wajibProfil } from '@/lib/auth/wajib-profil'
 import { bacaDetailHalaqah, GalatHalaqah } from '@/lib/db/halaqah'
 import { hijriah, labelHijriah } from '@/lib/domain/hijriah'
 import { hariAmalan } from '@/lib/domain/maghrib'
+import { namaAcuan } from '@/lib/domain/pengaturan'
 import { tanggalDiZona, ZONA_JAKARTA } from '@/lib/domain/waktu'
 import { io } from 'next/cache'
 
 const kembali = { href: '/halaqah', label: 'Halaqah' }
-
-const namaAcuan: Record<string, string> = {
-  pemerintah_ri: 'Pemerintah RI',
-  ummul_qura: 'Ummul Qura',
-  muhammadiyah: 'Muhammadiyah',
-}
 
 async function IsiDetail({ params }: { params: Promise<{ id: string }> }) {
   await wajibProfil()
@@ -177,6 +173,15 @@ async function IsiDetail({ params }: { params: Promise<{ id: string }> }) {
                       <ListChecks size={24} className="text-sek" aria-hidden />
                     }
                   />
+                  <Row
+                    judul="Pengaturan halaqah"
+                    subjudul="Nama, kalender, isi mundur, dan peranmu"
+                    href={`/halaqah/${h.id}/pengaturan`}
+                    chevron
+                    kiri={
+                      <GearSix size={24} className="text-sek" aria-hidden />
+                    }
+                  />
                 </Group>
                 <KelolaHalaqah h={h} />
               </>
@@ -201,7 +206,7 @@ async function IsiDetail({ params }: { params: Promise<{ id: string }> }) {
               />
               <Row
                 judul="Acuan kalender"
-                nilai={`${namaAcuan[h.acuan ?? ''] ?? 'Pemerintah RI'}${
+                nilai={`${namaAcuan(h.acuan)}${
                   geser ? `, ${geser > 0 ? '+' : ''}${geser} hari` : ''
                 }`}
               />
