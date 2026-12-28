@@ -10,11 +10,21 @@ import { NavBar } from '@/components/ui/NavBar'
 import { TombolProfil } from '@/components/ui/TombolProfil'
 import { wajibProfil } from '@/lib/auth/wajib-profil'
 import { bacaHalaqahSaya, GalatHalaqah } from '@/lib/db/halaqah'
-import { bacaCatatanIsian, bacaKonteksIsian, GalatIsian } from '@/lib/db/isian'
+import {
+  bacaCatatanIsian,
+  bacaKonteksIsian,
+  bacaRentangTerisi,
+  GalatIsian,
+} from '@/lib/db/isian'
 import { pilihHari, rentangData, type DataHariIni } from '@/lib/domain/hari-ini'
 import { hijriah } from '@/lib/domain/hijriah'
 import { hariAmalan } from '@/lib/domain/maghrib'
 import { kunciBulan, kunciPekan } from '@/lib/domain/periode'
+import {
+  bulanBaruSelesai,
+  judulRewind,
+  tautanRewind,
+} from '@/lib/domain/rewind'
 
 type Params = Promise<{
   halaqah?: string | string[]
@@ -67,10 +77,22 @@ async function IsiHariIni({ searchParams }: { searchParams: Params }) {
       hariIni,
     )
     const { dari, sampai } = rentangData(hari, hariIni, k.halaqah.geserBulan)
-    const catatan = await bacaCatatanIsian(k, dari, sampai, [
-      kunciPekan(hari),
-      kunciBulan(hijriah(hari, k.halaqah)),
+    const selesai =
+      hari === hariIni ? bulanBaruSelesai(hariIni, k.halaqah.geserBulan) : null
+    const [catatan, terisi] = await Promise.all([
+      bacaCatatanIsian(k, dari, sampai, [
+        kunciPekan(hari),
+        kunciBulan(hijriah(hari, k.halaqah)),
+      ]),
+      bacaRentangTerisi(k.halaqah.id, selesai ? [selesai] : []),
     ])
+    const rewind =
+      selesai && terisi[0]
+        ? {
+            judul: judulRewind(selesai),
+            href: tautanRewind(k.halaqah.id, selesai.kunci, 'hari-ini'),
+          }
+        : null
     const data: DataHariIni = {
       halaqah: k.halaqah,
       pilihanHalaqah: mengisi.map(({ id, nama }) => ({ id, nama })),
@@ -80,7 +102,7 @@ async function IsiHariIni({ searchParams }: { searchParams: Params }) {
       sebutanSaya: k.sebutanSaya,
       ...catatan,
     }
-    return { jenis: 'isi' as const, data, hari, hariIni }
+    return { jenis: 'isi' as const, data, hari, hariIni, rewind }
   }
 
   let hasil: Awaited<ReturnType<typeof muat>>
@@ -126,6 +148,7 @@ async function IsiHariIni({ searchParams }: { searchParams: Params }) {
       hariIni={hasil.hariIni}
       waktuAwal={sekarang.getTime()}
       namaProfil={profil.nama}
+      rewind={hasil.rewind}
     />
   )
 }

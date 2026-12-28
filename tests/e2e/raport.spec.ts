@@ -38,6 +38,11 @@ test('isian hari ini muncul di keempat rentang raport', async ({ page }) => {
   ).toBeVisible()
   await expect(page.getByText(/^Penuh 1, sebagian 0/)).toHaveCount(1)
 
+  await expect(page.getByRole('heading', { name: 'Rewind' })).toBeVisible()
+  await expect(
+    page.getByText(/^Rewind .+ terbit saat maghrib di hari terakhir\.$/),
+  ).toBeVisible()
+
   await segmen.getByRole('link', { name: 'Pekan', exact: true }).click()
   await expect(page).toHaveURL(/tampil=pekan/)
   await expect(
@@ -54,4 +59,13 @@ test('isian hari ini muncul di keempat rentang raport', async ({ page }) => {
   await expect(page).toHaveURL(/tampil=hari/)
   await page.getByRole('link', { name: /1 dari \d+ terpenuhi/ }).click()
   await expect(page).toHaveURL(new RegExp(`/hari-ini\\?halaqah=${id}`))
+})
+
+test('rewind bulan tanpa catatan memberi penjelasan', async ({ page }) => {
+  await masuk(page)
+  await buat(page, 'Halaqah Rewind', true)
+  await page.goto('/raport/rewind/1400-01')
+  await expect(
+    page.getByRole('heading', { name: 'Belum ada rewind' }),
+  ).toBeVisible()
 })

@@ -246,18 +246,18 @@ Satu baris per amalan di Raport bulan:
 
 ### 3.8 RakRewind dan RewindStory
 
-Rak di bagian atas Raport: kartu 150 x 112 px, bulan terbaru di kiri. Kartu bulan selesai berwarna penuh dengan bulan besar menyembul di kanan. Kartu bulan berjalan berlatar `--isi`: "Rajab, 16 hari lagi" dengan LingkarHari.
+Rak di bagian atas Raport: kartu 150 x 112 px, bulan terbaru di kiri. Kartu bulan selesai berwarna penuh dengan bulan besar menyembul di kanan. Kartu bulan berjalan ada paling kiri, berlatar `--isi`: "Rajab, 16 hari lagi", rata-rata sementara, dan LingkarHari. Rak memuat paling banyak 12 bulan selesai yang ada isiannya. Bulan yang lebih lama dibuka lewat tab Bulan.
 
 Warna kartu rewind bergiliran per bulan: biru (#2C3F63 / #46587E / #F5F1E8), bata (#7A3E22 / #A85A35 / #F6E3CB), hijau (#3B5244 / #5B7A66 / #E7ECE7). Ramadhan selalu malam (#0B1222 / #26324E / #F6D9A2) dengan aksen amber.
 
-RewindStory adalah lembar penuh layar dengan empat halaman. Ketuk kanan untuk maju, ketuk kiri untuk mundur. Di atas ada garis kemajuan dan tombol tutup. Di bawah ada tombol amber "Bagikan ke status WA".
+RewindStory adalah lembar penuh layar dengan empat halaman. Ketuk kanan untuk maju, ketuk kiri untuk mundur. Di atas ada garis kemajuan dan tombol tutup. Di bawah ada tombol amber "Bagikan ke status WA". Tombol itu membuat gambar 1080 x 1920 dari halaman yang sedang dibuka di perangkat pengguna, lalu membuka lembar bagikan bawaan HP. Kalau peramban tidak mendukung, gambarnya diunduh.
 
-1. Nama halaqah, "Rewind Jumadil Akhir 1448" (atau "Ramadhanmu"), rata-rata besar "96%", jumlah hari, naik atau turun dibanding bulan sebelumnya.
+1. Nama halaqah, "Rewind Jumadil Akhir 1448" (atau "Ramadhanmu"), rata-rata besar "96%", jumlah hari, naik atau turun dibanding bulan sebelumnya. Jumlah hari udzur tidak ditulis karena halaman ini dibagikan.
 2. Paling konsisten dan Bisa ditingkatkan.
-3. Dalam angka: total lembar tilawah dan perkiraan juz, jumlah hari dhuha penuh, rata-rata rakaat rawatib.
+3. Dalam angka: total amalan jenis jumlah (paling banyak dua, lembar ditambah perkiraan juz), jumlah hari penuh dhuha atau amalan dengan hari penuh terbanyak, dan rata-rata grup berbobot seperti rakaat rawatib.
 4. Catatan plus: jumlah plus, kalimat "Dicatat sebagai plus, tidak menambah persen", lalu batang singkat 6 amalan teratas.
 
-Rewind bulan muncul di Hari ini saat maghrib di hari terakhir bulan, lalu tersimpan di rak. Rewind Ramadhan muncul 1 Syawal.
+Rewind bulan muncul di Hari ini saat maghrib di hari terakhir bulan, lalu tersimpan di rak. Kartunya tampil di Hari ini pada tanggal 1 sampai 3 bulan berikutnya. Rewind Ramadhan muncul 1 Syawal. Angkanya dihitung saat dibuka, jadi isi mundur setelah bulan selesai tetap ikut.
 
 ### 3.9 Editor amalan (host)
 
@@ -293,13 +293,13 @@ Hari terkunci: grup dengan ikon gembok, "Hari ini sudah terkunci", "[Sebutan] me
 
 Judul besar "Raport", RakRewind, segmented Hari, Pekan, Bulan, Tahun.
 
-Tab dan periode disimpan di alamat halaman (`tampil`, `periode`), jadi tombol kembali mengikuti pilihan sebelumnya. Tab awal Bulan. RakRewind dan tombol rewind menyusul bersama Rewind. Kalau pengguna mengisi di beberapa halaqah, ada chip pilihan halaqah di atas.
+Tab dan periode disimpan di alamat halaman (`tampil`, `periode`), jadi tombol kembali mengikuti pilihan sebelumnya. Tab awal Bulan. Kalau pengguna mengisi di beberapa halaqah, ada chip pilihan halaqah di atas.
 
 Angka memakai nilai yang tersimpan. Hari berjalan yang belum diisi dihitung 0%, sama dengan Pantau. Hari sebelum bergabung tidak dihitung. Saat udzur, amalan yang gugur tidak dihitung dan amalan lain tetap dihitung.
 
 - **Hari**: sepuluh hari terakhir, setiap baris berisi tanggal Hijriah, persen, dan batang kecil. Ketuk untuk membuka hari itu di Hari ini.
 - **Pekan**: navigasi pekan, tabel amalan x 7 hari dengan sel bulat (penuh terisi, sebagian setengah, tidak berarsir, kosong bergaris, udzur garis datar), rata-rata pekan, amalan pekanan.
-- **Bulan**: navigasi bulan, KalenderBulan, tiga angka (rata-rata, hari terisi, dari bulan lalu), BatangRekap per amalan, tombol "Lihat rewind [bulan]" (sebelum bulan selesai: "Rewind [bulan] terbit saat maghrib di hari terakhir").
+- **Bulan**: navigasi bulan, KalenderBulan, tiga angka (rata-rata, hari terisi, dari bulan lalu), BatangRekap per amalan, tombol "Lihat rewind [bulan]" (sebelum bulan selesai diganti teks "Rewind [bulan] terbit saat maghrib di hari terakhir").
 - **Tahun**: 12 bulan Hijriah dengan persen dan batang. Ramadhan diberi ikon bulan. Ketuk satu bulan untuk membuka tab Bulan. Catatan: "Raport tahunan lengkap terbit setelah Zulhijah 1448 selesai. Bulan sebelum kamu bergabung tidak dihitung."
 
 ### 4.3 Pantau (host)

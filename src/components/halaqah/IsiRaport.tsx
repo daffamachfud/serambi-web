@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { MoonStars } from '@phosphor-icons/react/dist/ssr'
 import { Group } from '@/components/ui/Group'
 import { NavPeriode } from '@/components/ui/NavPeriode'
@@ -27,6 +28,7 @@ import {
   type BulanRaport,
   type DataRaport,
 } from '@/lib/domain/raport'
+import { tautanRewind } from '@/lib/domain/rewind'
 import type { Amalan } from '@/lib/domain/types'
 import { tambahHari } from '@/lib/domain/waktu'
 import { BatangRekap } from './BatangRekap'
@@ -224,6 +226,18 @@ export function RaportBulan({
             <BarisPeriode key={a.id} data={data} amalan={a} hari={akhir} />
           ))}
         </Group>
+      ) : null}
+      {sisa > 0 || bulan.akhir === hariIni ? (
+        <p className="fn px-4 text-center text-sek">
+          Rewind {namaBulan(bulan.bulan)} terbit saat maghrib di hari terakhir.
+        </p>
+      ) : r.hariTerisi > 0 ? (
+        <Link
+          href={tautanRewind(halaqah.id, bulan.kunci)}
+          className="hl flex min-h-[var(--tinggi-tombol)] items-center justify-center rounded-[var(--radius-tombol)] bg-isi px-4 text-teks"
+        >
+          Lihat rewind {namaBulan(bulan.bulan)}
+        </Link>
       ) : null}
     </>
   )

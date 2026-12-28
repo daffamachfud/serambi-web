@@ -330,6 +330,38 @@ export async function bacaIsianPertama(hid: string): Promise<string | null> {
   return (data?.hari as string | undefined) ?? null
 }
 
+// Menandai rentang mana saja yang punya isian.
+export async function bacaRentangTerisi(
+  hid: string,
+  rentang: { awal: string; akhir: string }[],
+): Promise<boolean[]> {
+  if (rentang.length === 0) return []
+  if (!supabaseSiap()) {
+    const pengguna = await penggunaLokal()
+    const isian = lokal().isian.filter(
+      (i) => i.pengguna === pengguna && i.halaqahId === hid,
+    )
+    return rentang.map((r) =>
+      isian.some((i) => i.hari >= r.awal && i.hari <= r.akhir),
+    )
+  }
+  const { supabase, pengguna } = await klien()
+  return Promise.all(
+    rentang.map(async (r) => {
+      const { data, error } = await supabase
+        .from('isian')
+        .select('hari')
+        .eq('profile_id', pengguna)
+        .eq('halaqah_id', hid)
+        .gte('hari', r.awal)
+        .lte('hari', r.akhir)
+        .limit(1)
+      if (error) gagal()
+      return (data ?? []).length > 0
+    }),
+  )
+}
+
 function periksaTulis(error: { code?: string; message: string } | null) {
   if (!error) return
   if (error.code === 'P0001') throw new GalatIsian(error.message)

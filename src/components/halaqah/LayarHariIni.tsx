@@ -8,9 +8,11 @@ import {
   CaretRight,
   EyeSlash,
   LockSimple,
+  MoonStars,
   SunHorizon,
 } from '@phosphor-icons/react/dist/ssr'
 import { Group } from '@/components/ui/Group'
+import { Row } from '@/components/ui/Row'
 import { Stepper } from '@/components/ui/Stepper'
 import { Switch } from '@/components/ui/Switch'
 import { useToast } from '@/components/ui/Toast'
@@ -61,12 +63,14 @@ export function LayarHariIni({
   hariIni,
   waktuAwal,
   namaProfil,
+  rewind,
 }: {
   dataAwal: DataHariIni
   hari: string
   hariIni: string
   waktuAwal: number
   namaProfil: string
+  rewind: { judul: string; href: string } | null
 }) {
   const router = useRouter()
   const { tampilkan } = useToast()
@@ -285,6 +289,20 @@ export function LayarHariIni({
             <b className="hl tabular-nums">{w.maghrib}</b>
           </span>
           <b className="t2 text-right tabular-nums">{labelSisa(w.sisaMenit)}</b>
+        </div>
+      ) : null}
+
+      {rewind ? (
+        <div className="mx-4 mt-4">
+          <Group>
+            <Row
+              href={rewind.href}
+              judul={rewind.judul}
+              subjudul="Rangkuman amalanmu sudah terbit"
+              kiri={<MoonStars size={24} className="text-tint" aria-hidden />}
+              chevron
+            />
+          </Group>
         </div>
       ) : null}
 

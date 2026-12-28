@@ -164,7 +164,7 @@ export function teksRekapAmalan(r: RekapAmalan): string {
   ].join(', ')
 }
 
-const satuDesimal = (n: number) => formatAngka(Math.round(n * 10) / 10)
+export const satuDesimal = (n: number) => formatAngka(Math.round(n * 10) / 10)
 
 export function angkaNyata(r: RekapAmalan): string | null {
   const a = r.amalan
@@ -185,12 +185,20 @@ export function angkaNyata(r: RekapAmalan): string | null {
 }
 
 // Selisih dalam poin persen, dihitung dari angka yang tampil di layar.
+export function bedaPersen(
+  kini: number | null,
+  lalu: number | null,
+): number | null {
+  if (kini === null || lalu === null) return null
+  return Math.round(kini * 100) - Math.round(lalu * 100)
+}
+
 export function selisihPersen(
   kini: number | null,
   lalu: number | null,
 ): string {
-  if (kini === null || lalu === null) return '-'
-  const n = Math.round(kini * 100) - Math.round(lalu * 100)
+  const n = bedaPersen(kini, lalu)
+  if (n === null) return '-'
   return `${n > 0 ? '+' : ''}${n}%`
 }
 

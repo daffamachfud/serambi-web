@@ -8,28 +8,21 @@ import {
   RaportPekan,
   RaportTahun,
 } from '@/components/halaqah/IsiRaport'
+import { RakRewind } from '@/components/halaqah/RakRewind'
 import { GalatLayar, KepalaHalaqah } from '@/components/halaqah/TampilanHalaqah'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { KeadaanLayar } from '@/components/ui/KeadaanLayar'
 import { SegmenTautan } from '@/components/ui/SegmenTautan'
 import { wajibProfil } from '@/lib/auth/wajib-profil'
-import { bacaHalaqahSaya, GalatHalaqah } from '@/lib/db/halaqah'
+import { GalatHalaqah } from '@/lib/db/halaqah'
+import { bacaCatatanIsian, GalatIsian } from '@/lib/db/isian'
+import { bacaKonteksRaport } from '@/lib/db/raport'
 import {
-  bacaCatatanIsian,
-  bacaIsianPertama,
-  bacaKonteksIsian,
-  GalatIsian,
-} from '@/lib/db/isian'
-import { hariAmalan } from '@/lib/domain/maghrib'
-import {
-  batasRaport,
-  bulanRaport,
   pilihPekan,
   pilihTampilan,
   tautanRaport,
   type DataRaport,
 } from '@/lib/domain/raport'
-import { mulaiIkut } from '@/lib/domain/rekap'
 import { tambahHari } from '@/lib/domain/waktu'
 import { cn } from '@/lib/utils/cn'
 
@@ -73,19 +66,9 @@ async function IsiRaport({ searchParams }: { searchParams: Params }) {
   const tampil = pilihTampilan(params.tampil)
 
   async function muat() {
-    const mengisi = (await bacaHalaqahSaya()).filter((h) => h.ikutMengisi)
-    const dipilih = mengisi.find((h) => h.id === params.halaqah) ?? mengisi[0]
-    if (!dipilih) return null
-    const [k, pertama] = await Promise.all([
-      bacaKonteksIsian(dipilih.id),
-      bacaIsianPertama(dipilih.id),
-    ])
-    if (!k) throw new GalatIsian('Raport belum bisa dibuka. Coba lagi.')
-
-    const { geserBulan } = k.halaqah
-    const hariIni = hariAmalan(sekarang, k.halaqah)
-    const batas = batasRaport(hariIni, pertama, mulaiIkut(k, k.halaqah))
-    const bulan = bulanRaport(hariIni, batas, geserBulan)
+    const r = await bacaKonteksRaport(params.halaqah, sekarang)
+    if (!r) return null
+    const { k, pertama, hariIni, batas, bulan } = r
     const senin = pilihPekan(params.periode, hariIni, batas)
     const ke = Math.max(
       0,
@@ -121,7 +104,7 @@ async function IsiRaport({ searchParams }: { searchParams: Params }) {
       hariIni,
       ...catatan,
     }
-    return { mengisi, dipilih, data, batas, bulan, senin, ke, tahun }
+    return { ...r, data, senin, ke, tahun }
   }
 
   let hasil: Awaited<ReturnType<typeof muat>>
@@ -149,9 +132,10 @@ async function IsiRaport({ searchParams }: { searchParams: Params }) {
     )
   }
 
-  const { mengisi, dipilih, data, batas, bulan, senin, ke, tahun } = hasil
+  const { mengisi, dipilih, k, hariIni, data, batas, bulan, senin, ke, tahun } =
+    hasil
   const pekan = (n: number) =>
-    pilihPekan(tambahHari(senin, n * 7), data?.hariIni ?? senin, batas)
+    pilihPekan(tambahHari(senin, n * 7), hariIni, batas)
   const pekanLalu = pekan(-1)
   const pekanDepan = pekan(1)
 
@@ -184,6 +168,9 @@ async function IsiRaport({ searchParams }: { searchParams: Params }) {
         />
       ) : (
         <>
+          <Suspense fallback={<div aria-hidden className="h-[138px]" />}>
+            <RakRewind konteks={k} bulan={bulan} hariIni={hariIni} />
+          </Suspense>
           <SegmenTautan
             label="Rentang raport"
             opsi={(
