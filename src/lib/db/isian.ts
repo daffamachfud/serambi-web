@@ -113,7 +113,7 @@ export async function bacaKonteksIsian(
       .maybeSingle(),
     supabase
       .from('daftar_amalan')
-      .select('id, nama, bulan_hijriah, urutan')
+      .select('id, nama, bulan_hijriah, urutan, mulai, selesai')
       .eq('halaqah_id', hid)
       .order('urutan'),
   ])
@@ -131,7 +131,7 @@ export async function bacaKonteksIsian(
       ? supabase
           .from('amalan')
           .select(
-            'id, daftar_id, urutan, nama, jenis, tanda, keterangan, gugur_saat_udzur, target_sepekan, target, satuan, pilihan, bagian, aktif',
+            'id, daftar_id, urutan, nama, jenis, tanda, keterangan, gugur_saat_udzur, target_sepekan, target, satuan, pilihan, bagian, aktif, mulai, selesai',
           )
           .in('daftar_id', ids)
           .order('urutan')
@@ -158,6 +158,8 @@ export async function bacaKonteksIsian(
       nama: d.nama as string,
       bulanHijriah: d.bulan_hijriah == null ? null : Number(d.bulan_hijriah),
       urutan: Number(d.urutan),
+      mulai: d.mulai as string | null,
+      selesai: d.selesai as string | null,
       amalan: (amalan.data ?? [])
         .filter((a) => a.daftar_id === d.id)
         .map((a): Amalan => ({
@@ -174,6 +176,8 @@ export async function bacaKonteksIsian(
           pilihan: (a.pilihan ?? []) as Pilihan[],
           bagian: (a.bagian ?? []) as Bagian[],
           aktif: Boolean(a.aktif),
+          mulai: a.mulai as string | null,
+          selesai: a.selesai as string | null,
         })),
     })),
     host: (anggota.data ?? [])

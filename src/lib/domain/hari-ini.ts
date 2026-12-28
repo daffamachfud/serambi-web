@@ -1,4 +1,4 @@
-import { daftarAktif } from './daftar'
+import { amalanBerlaku, daftarAktif } from './daftar'
 import { hijriah, namaBulan } from './hijriah'
 import { waktuMaghrib, type LokasiHalaqah } from './maghrib'
 import { jumlahIsian, nilaiIsian, plusIsian, statusIsian } from './nilai'
@@ -228,7 +228,7 @@ export function daftarUntukHari(
   hari: string,
   geserHari: number,
 ) {
-  const aktif = daftarAktif(daftar, hijriah(hari, { geserHari }).bulan)
+  const aktif = daftarAktif(daftar, hijriah(hari, { geserHari }).bulan, hari)
   return daftar.find((d) => d.id === aktif.id)!
 }
 
@@ -240,7 +240,12 @@ export function amalanPadaHari(
 ): Amalan[] {
   const d = daftarUntukHari(daftar, hari, geserHari)
   return d.amalan.filter(
-    (a) => a.aktif || isian.some((i) => i.amalanId === a.id && i.hari === hari),
+    (a) =>
+      amalanBerlaku(a, hari) ||
+      // Baris lama yang dimatikan tanpa tanggal tetap tampil di hari yang terisi.
+      (!a.aktif &&
+        !a.selesai &&
+        isian.some((i) => i.amalanId === a.id && i.hari === hari)),
   )
 }
 

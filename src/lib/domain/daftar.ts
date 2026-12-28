@@ -1,10 +1,23 @@
-import type { Amalan, DaftarAmalan } from './types'
+import type { Amalan, DaftarAmalan, MasaBerlaku } from './types'
+
+export function berlakuPada(x: MasaBerlaku, hari: string): boolean {
+  return (!x.mulai || hari >= x.mulai) && (!x.selesai || hari < x.selesai)
+}
+
+export function amalanBerlaku(a: Amalan, hari: string): boolean {
+  return (a.aktif || Boolean(a.selesai)) && berlakuPada(a, hari)
+}
 
 export function daftarAktif(
   daftar: DaftarAmalan[],
   bulanHijriah: number,
+  hari?: string,
 ): DaftarAmalan {
-  const musiman = daftar.find((d) => d.bulanHijriah === bulanHijriah)
+  const musiman = daftar.find(
+    (d) =>
+      d.bulanHijriah === bulanHijriah &&
+      (hari ? berlakuPada(d, hari) : !d.selesai),
+  )
   if (musiman) return musiman
   const harian = daftar.find((d) => d.bulanHijriah === null)
   if (!harian) {

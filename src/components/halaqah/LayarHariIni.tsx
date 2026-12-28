@@ -14,6 +14,7 @@ import { Group } from '@/components/ui/Group'
 import { Stepper } from '@/components/ui/Stepper'
 import { Switch } from '@/components/ui/Switch'
 import { useToast } from '@/components/ui/Toast'
+import { amalanBerlaku } from '@/lib/domain/daftar'
 import {
   ambilCatatan,
   ambilNilaiCatatan,
@@ -192,7 +193,7 @@ export function LayarHariIni({
   const bulan = hariBulan(hari, h.geserHari)
 
   function ubahAmalan(a: Amalan, kode: KodeIsian | null) {
-    if (!terbuka || !a.aktif) return
+    if (!terbuka || !amalanBerlaku(a, hari)) return
     simpan(
       {
         jenis: 'isian',
@@ -209,7 +210,7 @@ export function LayarHariIni({
     const angka =
       data.periode.find((p) => p.amalanId === a.id && p.kunci === kunci)
         ?.angka ?? 0
-    const bisa = terbuka && a.aktif
+    const bisa = terbuka && amalanBerlaku(a, hari)
     return (
       <div
         key={a.id}
@@ -391,7 +392,7 @@ export function LayarHariIni({
               isian={data.isian.find(
                 (i) => i.amalanId === a.id && i.hari === hari,
               )}
-              terkunci={!terbuka || !a.aktif}
+              terkunci={!terbuka || !amalanBerlaku(a, hari)}
               pekanan={
                 a.targetSepekan
                   ? hitungPekan(data.isian, a.id, hari, hariIni)
@@ -408,6 +409,14 @@ export function LayarHariIni({
                   ? 'Daftar amalan halaqah ini masih kosong.'
                   : `${awalKapital(host)} belum menyusun daftar amalan.`}
               </p>
+              {data.sayaHost ? (
+                <Link
+                  href={`/halaqah/${h.id}/amalan`}
+                  className="hl mt-1 inline-flex min-h-[var(--sentuh)] items-center text-tint"
+                >
+                  Susun daftar amalan
+                </Link>
+              ) : null}
             </div>
           ) : null}
           {daftar.bulanHijriah ? (

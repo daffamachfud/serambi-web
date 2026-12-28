@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, useSyncExternalStore, useTransition } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { Clock, LinkSimple, UserPlus } from '@phosphor-icons/react'
 import { AlertDialog } from '@/components/ui/AlertDialog'
 import { Avatar } from '@/components/ui/Avatar'
@@ -19,37 +18,8 @@ import {
   matikanUndangan,
   mintaGabung,
   putuskanPermintaan,
-  type HasilHalaqah,
 } from '@/server/actions/halaqah'
-
-function useAksi() {
-  const router = useRouter()
-  const [pending, mulai] = useTransition()
-  const [pesan, setPesan] = useState('')
-
-  function jalankan(
-    aksi: () => Promise<HasilHalaqah>,
-    selesai?: (hasil: { ok: true; id?: string }) => void,
-  ) {
-    if (pending) return
-    setPesan('')
-    mulai(async () => {
-      try {
-        const hasil = await aksi()
-        if (!hasil.ok) {
-          setPesan(hasil.pesan)
-          return
-        }
-        selesai?.(hasil)
-        router.refresh()
-      } catch {
-        setPesan('Perubahan belum tersimpan. Coba lagi.')
-      }
-    })
-  }
-
-  return { pending, pesan, setPesan, jalankan, router }
-}
+import { useAksi } from './useAksi'
 
 function PesanGalat({ pesan }: { pesan: string }) {
   return pesan ? (

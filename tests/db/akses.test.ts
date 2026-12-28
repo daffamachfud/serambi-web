@@ -546,8 +546,12 @@ describe('akses database', () => {
       ),
     ).toEqual([{ id: a.id }])
     await ditolak(
-      `delete from public.daftar_amalan where halaqah_id = '${haizum}' and bulan_hijriah is null`,
-      /Daftar harian tidak boleh dihapus/,
+      `delete from public.daftar_amalan where halaqah_id = '${haizum}'`,
+      /permission denied/,
+    )
+    await ditolak(
+      `delete from public.amalan where id = '${a.id}'`,
+      /permission denied/,
     )
 
     await sebagai(raka)
@@ -556,6 +560,161 @@ describe('akses database', () => {
         `select nilai::text, status from public.isian where amalan_id = '${a.id}'`,
       ),
     ).toEqual([{ nilai: '1.000', status: 'penuh' }])
+  })
+
+  tes('host mengelola amalan tanpa mengubah riwayat isian', async () => {
+    const a = await amalan(haizum)
+    const kelola = async () =>
+      (await q(`select public.kelola_amalan('${haizum}') as d`))[0]?.d as {
+        daftar: {
+          id: string
+          bulanHijriah: number | null
+          amalan: { id: string; nama: string; jenis: string }[]
+        }[]
+      } | null
+    const simpan = (daftar: string, amalanId: string | null, isi: object) =>
+      `select public.simpan_amalan('${daftar}', ${
+        amalanId ? `'${amalanId}'` : 'null'
+      }, '${hari}', '${JSON.stringify(isi)}'::jsonb) as id`
+
+    await sebagai(raka)
+    expect(await kelola()).toBeNull()
+    await ditolak(
+      simpan(a.daftar, null, { nama: 'Baru', jenis: 'satu' }),
+      /Hanya host/,
+    )
+    await ditolak(
+      `select public.hapus_amalan('${a.id}', '${hari}')`,
+      /Hanya host/,
+    )
+    await sebagai(umar)
+    await ditolak(
+      `select public.buat_daftar_musiman('${haizum}', 1, 'Muharram', '${hari}')`,
+      /Hanya host/,
+    )
+    await sebagai(null)
+    await ditolak(
+      `select public.kelola_amalan('${haizum}')`,
+      /permission denied/,
+    )
+
+    await sebagai(hanif)
+    const awal = (await kelola())!
+    const harian = awal.daftar[0]!
+    expect(harian.bulanHijriah).toBeNull()
+    expect(awal.daftar.map((d) => d.bulanHijriah)).toEqual([null, 8, 9])
+
+    // Tambah, ubah di tempat, lalu ganti cara mengisi.
+    const baru = String(
+      (
+        await q(
+          simpan(harian.id, null, { nama: 'Dzikir petang', jenis: 'satu' }),
+        )
+      )[0]?.id,
+    )
+    expect((await kelola())!.daftar[0]!.amalan.at(-1)?.id).toBe(baru)
+    expect(
+      await q(simpan(harian.id, baru, { nama: 'Dzikir sore', jenis: 'satu' })),
+    ).toEqual([{ id: baru }])
+    const ganti = String(
+      (
+        await q(
+          simpan(harian.id, baru, {
+            nama: 'Dzikir sore',
+            jenis: 'jumlah',
+            target: 3,
+            satuan: 'kali',
+          }),
+        )
+      )[0]?.id,
+    )
+    expect(ganti).not.toBe(baru)
+    expect((await kelola())!.daftar[0]!.amalan.at(-1)).toMatchObject({
+      id: ganti,
+      jenis: 'jumlah',
+    })
+    await ditolak(
+      simpan(harian.id, null, { nama: 'A', jenis: 'satu' }),
+      /2 sampai 80/,
+    )
+    await ditolak(
+      `select public.simpan_amalan('${harian.id}', null, '${geser(hari, -1)}', '{"nama":"Lama","jenis":"satu"}'::jsonb)`,
+      /Hari sudah berganti/,
+    )
+
+    // Urutan harus memuat semua amalan yang masih dipakai.
+    const ids = (await kelola())!.daftar[0]!.amalan.map((x) => x.id).reverse()
+    const sql = (x: string[]) =>
+      `select public.urutkan_amalan('${harian.id}', array[${x
+        .map((i) => `'${i}'`)
+        .join(',')}]::uuid[])`
+    await ditolak(sql(ids.slice(1)), /sudah berubah/)
+    await q(sql(ids))
+    expect((await kelola())!.daftar[0]!.amalan.map((x) => x.id)).toEqual(ids)
+
+    // Amalan yang dihapus hilang dari daftar, isian anggota tetap ada.
+    await q(`select public.hapus_amalan('${a.id}', '${hari}')`)
+    await ditolak(
+      `select public.hapus_amalan('${a.id}', '${hari}')`,
+      /sudah dihapus/,
+    )
+    await sebagai(raka)
+    expect(
+      await q(
+        `select a.aktif, a.selesai::text from public.isian i
+         join public.amalan a on a.id = i.amalan_id where a.id = '${a.id}'`,
+      ),
+    ).toEqual([{ aktif: false, selesai: hari }])
+  })
+
+  tes('daftar musiman disalin, dihapus, dan bisa dibuat lagi', async () => {
+    await sebagai(hanif)
+    const buat = (bulan: number) =>
+      `select public.buat_daftar_musiman('${haizum}', ${bulan}, 'Daftar', '${hari}') as id`
+    const jumlah = async (daftar: string) =>
+      (
+        await q(
+          `select count(*)::int as n from public.amalan where daftar_id = '${daftar}' and aktif`,
+        )
+      )[0]?.n
+    const harian = String(
+      (
+        await q(
+          `select id from public.daftar_amalan where halaqah_id = '${haizum}' and bulan_hijriah is null`,
+        )
+      )[0]?.id,
+    )
+
+    const satu = String((await q(buat(1)))[0]?.id)
+    expect(await jumlah(satu)).toBe(await jumlah(harian))
+    await ditolak(buat(1), /sudah punya daftar/)
+    await ditolak(buat(13), /Bulan belum benar/)
+    await ditolak(
+      `select public.hapus_daftar_musiman('${harian}', '${hari}')`,
+      /Daftar harian tidak boleh dihapus/,
+    )
+
+    await q(`select public.hapus_daftar_musiman('${satu}', '${hari}')`)
+    await ditolak(
+      `select public.simpan_amalan('${satu}', null, '${hari}', '{"nama":"Baru","jenis":"satu"}'::jsonb)`,
+      /sudah dihapus/,
+    )
+    const dua = String((await q(buat(1)))[0]?.id)
+    expect(dua).not.toBe(satu)
+
+    // Salinan halaqah tidak membawa daftar yang sudah dihapus.
+    const salinan = String(
+      (
+        await q(
+          `select public.buat_halaqah('{"nama":"Salinan","untuk":"ikhwan","awal":"salin:${haizum}"}'::jsonb) as id`,
+        )
+      )[0]?.id,
+    )
+    expect(
+      await q(
+        `select count(*)::int as n from public.daftar_amalan where halaqah_id = '${salinan}'`,
+      ),
+    ).toEqual([{ n: 4 }])
   })
 
   tes('undangan hanya dibaca host dan tautan aktif bisa dibuka', async () => {

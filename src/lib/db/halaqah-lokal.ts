@@ -7,7 +7,8 @@ import {
   type Untuk,
 } from '@/lib/domain/halaqah'
 import type { JenisAkun } from '@/lib/domain/profil'
-import type { DaftarContoh } from '@/lib/domain/types'
+import type { DrafAmalan } from '@/lib/domain/kelola-amalan'
+import type { Amalan, DaftarAmalan, DaftarContoh } from '@/lib/domain/types'
 import { seedHalaqah } from './seed-halaqah'
 
 type Anggota = {
@@ -17,6 +18,10 @@ type Anggota = {
   sebutan: string | null
   aktif: boolean
 }
+
+type AmalanLokal = Amalan & { urutan: number }
+
+type DaftarLokal = DaftarAmalan & { amalan: AmalanLokal[] }
 
 type HalaqahLokal = {
   id: string
@@ -32,7 +37,7 @@ type HalaqahLokal = {
   lng: number
   zonaWaktu: string
   anggota: Anggota[]
-  daftar: DaftarContoh[]
+  daftar: DaftarLokal[]
 }
 
 type Data = {
@@ -57,6 +62,37 @@ type Data = {
 
 const globalData = globalThis as typeof globalThis & {
   serambiHalaqahLokal?: Data
+}
+
+function daftarDariContoh(daftar: DaftarContoh[]): DaftarLokal[] {
+  return structuredClone(daftar).map((d, di) => ({
+    id: randomUUID(),
+    nama: d.nama,
+    bulanHijriah: d.bulanHijriah,
+    urutan: di,
+    amalan: d.amalan.map((a, ai) => ({
+      ...a,
+      id: randomUUID(),
+      urutan: ai,
+      pilihan: a.pilihan ?? [],
+      bagian: a.bagian ?? [],
+      aktif: true,
+    })),
+  }))
+}
+
+const urut = (a: AmalanLokal, b: AmalanLokal) => a.urutan - b.urutan
+
+const amalanDipakai = (d: DaftarLokal) =>
+  d.amalan.filter((a) => a.aktif).sort(urut)
+
+function salinAmalan(d: DaftarLokal, mulai: string | null): AmalanLokal[] {
+  return structuredClone(amalanDipakai(d)).map((a) => ({
+    ...a,
+    id: randomUUID(),
+    mulai,
+    selesai: null,
+  }))
 }
 
 function ambilData(): Data {
@@ -91,7 +127,7 @@ function ambilData(): Data {
         sebutan: a.sebutan,
         aktif: true,
       })),
-      daftar: structuredClone(h.daftar),
+      daftar: daftarDariContoh(h.daftar),
     })
   }
   globalData.serambiHalaqahLokal = data
@@ -131,6 +167,14 @@ export async function rpcHalaqahLokal(
     palet: h.palet,
     jadwal: h.jadwal,
   })
+
+  const daftarHost = (id: unknown) => {
+    for (const h of data.halaqah) {
+      const daftar = h.daftar.find((d) => d.id === id && !d.selesai)
+      if (daftar && host(h)) return { h, daftar }
+    }
+    return tolak('Hanya host yang bisa mengatur amalan')
+  }
 
   if (nama === 'lihat_undangan') {
     const u = data.undangan.find((x) => x.token === args.kode && x.aktif)
@@ -264,17 +308,24 @@ export async function rpcHalaqahLokal(
         return tolak('Jenis akun kamu tidak sesuai dengan halaqah ini')
       }
       const awal = String(p.awal)
-      let daftar: DaftarContoh[] = [
+      let daftar = daftarDariContoh([
         { nama: 'Harian', bulanHijriah: null, amalan: [] },
-      ]
+      ])
       if (awal === 'contoh') {
-        daftar = structuredClone(p.daftar as DaftarContoh[])
+        daftar = daftarDariContoh(p.daftar as DaftarContoh[])
       } else if (awal.startsWith('salin:')) {
         const sumber = cari(awal.slice(6))
         if (!host(sumber)) {
           return tolak('Kamu hanya bisa menyalin halaqah yang kamu pegang')
         }
-        daftar = structuredClone(sumber.daftar)
+        daftar = sumber.daftar
+          .filter((d) => !d.selesai)
+          .map((d) => ({
+            ...d,
+            id: randomUUID(),
+            mulai: null,
+            amalan: salinAmalan(d, null),
+          }))
       }
       const id = randomUUID()
       data.halaqah.push({
@@ -436,6 +487,103 @@ export async function rpcHalaqahLokal(
       return null
     }
 
+    case 'kelola_amalan': {
+      const h = data.halaqah.find((x) => x.id === args.hid)
+      if (!h || !host(h)) return null
+      return structuredClone({
+        id: h.id,
+        nama: h.nama,
+        untuk: h.untuk,
+        lat: h.lat,
+        lng: h.lng,
+        zonaWaktu: h.zonaWaktu,
+        geserHari: 0,
+        daftar: h.daftar
+          .filter((d) => !d.selesai)
+          .sort((a, b) => (a.bulanHijriah ?? 0) - (b.bulanHijriah ?? 0))
+          .map((d) => ({ ...d, amalan: amalanDipakai(d) })),
+      })
+    }
+
+    case 'simpan_amalan': {
+      const { daftar } = daftarHost(args.p_daftar)
+      const hari = String(args.p_hari)
+      const isi = structuredClone(args.p as DrafAmalan)
+      let urutan = Math.max(-1, ...amalanDipakai(daftar).map((a) => a.urutan))
+      urutan += 1
+      if (args.p_id) {
+        const lama = daftar.amalan.find((a) => a.id === args.p_id && a.aktif)
+        if (!lama) {
+          return tolak('Amalan ini sudah dihapus. Muat ulang halaman')
+        }
+        if (lama.jenis === isi.jenis) {
+          Object.assign(lama, isi)
+          return lama.id
+        }
+        lama.aktif = false
+        lama.selesai = hari
+        urutan = lama.urutan
+      }
+      const id = randomUUID()
+      daftar.amalan.push({ ...isi, id, urutan, aktif: true, mulai: hari })
+      return id
+    }
+
+    case 'hapus_amalan': {
+      const a = data.halaqah
+        .filter(host)
+        .flatMap((h) => h.daftar.flatMap((d) => d.amalan))
+        .find((x) => x.id === args.p_id && x.aktif)
+      if (!a) return tolak('Amalan ini sudah dihapus. Muat ulang halaman')
+      a.aktif = false
+      a.selesai = String(args.p_hari)
+      return null
+    }
+
+    case 'urutkan_amalan': {
+      const { daftar } = daftarHost(args.p_daftar)
+      const ids = args.p_ids as string[]
+      const dipakai = amalanDipakai(daftar)
+      if (
+        ids.length !== dipakai.length ||
+        !dipakai.every((a) => ids.includes(a.id))
+      ) {
+        return tolak('Daftar amalan sudah berubah. Muat ulang halaman')
+      }
+      for (const a of dipakai) a.urutan = ids.indexOf(a.id)
+      return null
+    }
+
+    case 'buat_daftar_musiman': {
+      const h = cari(args.p_halaqah)
+      if (!host(h)) return tolak('Hanya host yang bisa mengatur amalan')
+      const bulan = Number(args.p_bulan)
+      const hari = String(args.p_hari)
+      if (h.daftar.some((d) => d.bulanHijriah === bulan && !d.selesai)) {
+        return tolak('Bulan ini sudah punya daftar')
+      }
+      const harian = h.daftar.find((d) => d.bulanHijriah === null)!
+      const id = randomUUID()
+      h.daftar.push({
+        id,
+        nama: String(args.p_nama),
+        bulanHijriah: bulan,
+        urutan: bulan,
+        mulai: hari,
+        amalan: salinAmalan(harian, hari),
+      })
+      return id
+    }
+
+    case 'hapus_daftar_musiman': {
+      const { daftar } = daftarHost(args.p_daftar)
+      if (daftar.bulanHijriah === null) {
+        return tolak('Daftar harian tidak boleh dihapus')
+      }
+      daftar.selesai = String(args.p_hari)
+      return null
+    }
+
     default:
       return tolak('Permintaan tidak dikenal')
   }
@@ -462,18 +610,9 @@ export async function halaqahLokalUntukIsian(hid: string) {
     host: h.anggota
       .filter((a) => a.aktif && a.peran === 'host')
       .map((a) => ({ sebutan: a.sebutan, saya: a.id === sesi.email })),
-    daftar: h.daftar.map((d, di) => ({
-      id: `${h.id}-daftar-${di}`,
-      nama: d.nama,
-      bulanHijriah: d.bulanHijriah,
-      urutan: di,
-      amalan: d.amalan.map((a, ai) => ({
-        ...a,
-        id: `${h.id}-daftar-${di}-amalan-${ai}`,
-        pilihan: a.pilihan ?? [],
-        bagian: a.bagian ?? [],
-        aktif: true,
-      })),
+    daftar: structuredClone(h.daftar).map((d) => ({
+      ...d,
+      amalan: d.amalan.sort(urut),
     })),
   }
 }

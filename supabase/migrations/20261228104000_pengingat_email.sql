@@ -169,7 +169,7 @@ begin
             )
           ) order by d.urutan)
           from public.daftar_amalan d
-          where d.halaqah_id = h.id
+          where d.halaqah_id = h.id and d.selesai is null
         ), '[]'::jsonb)
       ) as d
     from public.pengingat_email e

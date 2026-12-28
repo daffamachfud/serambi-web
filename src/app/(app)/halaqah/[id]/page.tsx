@@ -1,6 +1,11 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
-import { CalendarDots, Clock, UsersThree } from '@phosphor-icons/react/dist/ssr'
+import {
+  CalendarDots,
+  Clock,
+  ListChecks,
+  UsersThree,
+} from '@phosphor-icons/react/dist/ssr'
 import {
   AksiGabung,
   KelolaHalaqah,
@@ -160,7 +165,22 @@ async function IsiDetail({ params }: { params: Promise<{ id: string }> }) {
               />
             </Group>
 
-            {h.hostSaya ? <KelolaHalaqah h={h} /> : null}
+            {h.hostSaya ? (
+              <>
+                <Group>
+                  <Row
+                    judul="Kelola amalan"
+                    subjudul="Susun daftar harian dan musiman"
+                    href={`/halaqah/${h.id}/amalan`}
+                    chevron
+                    kiri={
+                      <ListChecks size={24} className="text-sek" aria-hidden />
+                    }
+                  />
+                </Group>
+                <KelolaHalaqah h={h} />
+              </>
+            ) : null}
 
             <Group
               judul="Kalender halaqah"

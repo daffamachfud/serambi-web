@@ -123,6 +123,8 @@ export const daftarAmalan = pgTable('daftar_amalan', {
   nama: text('nama').notNull(),
   bulanHijriah: smallint('bulan_hijriah'),
   urutan: smallint('urutan').notNull().default(0),
+  mulai: date('mulai'),
+  selesai: date('selesai'),
 })
 
 export const amalan = pgTable('amalan', {
@@ -142,6 +144,8 @@ export const amalan = pgTable('amalan', {
   pilihan: jsonb('pilihan').notNull().default([]),
   bagian: jsonb('bagian').notNull().default([]),
   aktif: boolean('aktif').notNull().default(true),
+  mulai: date('mulai'),
+  selesai: date('selesai'),
 })
 
 export const isian = pgTable(

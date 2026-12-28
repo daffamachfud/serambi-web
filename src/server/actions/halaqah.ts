@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
-import { contohAkhwat, contohCampur, contohIkhwan } from '@/data/contoh-amalan'
+import { contohUntuk } from '@/data/contoh-untuk'
 import { bacaProfil } from '@/lib/auth/profil'
 import { bacaSesi } from '@/lib/auth/sesi'
 import { GalatHalaqah, rpcHalaqah } from '@/lib/db/halaqah'
@@ -96,12 +96,7 @@ export async function buatHalaqah(
     }
   }
 
-  const daftar =
-    d.untuk === 'ikhwan'
-      ? contohIkhwan
-      : d.untuk === 'akhwat'
-        ? contohAkhwat
-        : contohCampur
+  const daftar = contohUntuk[d.untuk]
 
   const lokasi =
     d.lokasi && d.lokasi.toLowerCase() !== kota.nama.toLowerCase()

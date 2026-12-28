@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Check, Plus } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/Button'
 import { Group } from '@/components/ui/Group'
+import { kelasKolom, Kolom } from '@/components/ui/Kolom'
 import { Row } from '@/components/ui/Row'
 import { Segmented } from '@/components/ui/Segmented'
 import { Sheet } from '@/components/ui/Sheet'
@@ -17,40 +18,6 @@ type Props = {
   jenis: JenisAkun
   sumber: { id: string; nama: string }[]
   awalTerbuka?: boolean
-}
-
-const kelasKolom =
-  'min-w-0 flex-1 bg-transparent text-right bd text-teks outline-none placeholder:text-ter'
-
-function Kolom({
-  label,
-  nilai,
-  ubah,
-  contoh,
-  maks,
-  wajib,
-}: {
-  label: string
-  nilai: string
-  ubah: (nilai: string) => void
-  contoh?: string
-  maks: number
-  wajib?: boolean
-}) {
-  return (
-    <label className="flex min-h-[52px] items-center gap-3 border-b border-garis px-4 py-2 last:border-b-0">
-      <span className="bd shrink-0">{label}</span>
-      <input
-        className={kelasKolom}
-        value={nilai}
-        onChange={(e) => ubah(e.target.value)}
-        placeholder={contoh}
-        maxLength={maks}
-        required={wajib}
-        minLength={wajib ? 2 : undefined}
-      />
-    </label>
-  )
 }
 
 function Pilihan({

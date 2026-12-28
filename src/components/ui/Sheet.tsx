@@ -6,8 +6,11 @@ type Props = {
   terbuka: boolean
   judul: string
   onTutup: () => void
+  kiri?: string | null
   aksi?: string
+  aksiMati?: boolean
   onAksi?: () => void
+  onKiri?: () => void
   children: ReactNode
 }
 
@@ -15,8 +18,11 @@ export function Sheet({
   terbuka,
   judul,
   onTutup,
+  kiri = 'Batal',
   aksi,
+  aksiMati,
   onAksi,
+  onKiri = onTutup,
   children,
 }: Props) {
   useEffect(() => {
@@ -45,14 +51,27 @@ export function Sheet({
         className="relative z-10 flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[var(--radius-sheet)] bg-bg"
       >
         <div className="flex items-center justify-between px-4 py-3">
-          <button type="button" onClick={onTutup} className="bd text-tint">
-            Batal
-          </button>
+          {kiri ? (
+            <button
+              type="button"
+              onClick={onKiri}
+              className="bd -my-2 min-h-[var(--sentuh)] text-tint"
+            >
+              {kiri}
+            </button>
+          ) : (
+            <span className="w-12" />
+          )}
           <h2 id="sheet-judul" className="hl">
             {judul}
           </h2>
           {aksi ? (
-            <button type="button" onClick={onAksi} className="hl text-tint">
+            <button
+              type="button"
+              disabled={aksiMati}
+              onClick={onAksi}
+              className="hl -my-2 min-h-[var(--sentuh)] text-tint disabled:opacity-40"
+            >
               {aksi}
             </button>
           ) : (

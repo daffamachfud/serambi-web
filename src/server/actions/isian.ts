@@ -11,6 +11,7 @@ import {
   tulisUdzur,
   type KonteksIsian,
 } from '@/lib/db/isian'
+import { amalanBerlaku } from '@/lib/domain/daftar'
 import {
   bisaDiisi,
   buatIsian,
@@ -106,7 +107,9 @@ export async function isiAmalan(input: {
   return jalankan(async () => {
     const k = await konteksTerbuka(d.halaqahId, d.hari)
     const daftar = daftarUntukHari(k.daftar, d.hari, k.halaqah.geserHari)
-    const a = daftar.amalan.find((x) => x.id === d.amalanId && x.aktif)
+    const a = daftar.amalan.find(
+      (x) => x.id === d.amalanId && amalanBerlaku(x, d.hari),
+    )
     if (!a || a.jenis === 'pekanan' || a.jenis === 'bulanan') {
       return {
         ok: false,
@@ -143,7 +146,9 @@ export async function isiPeriode(input: {
   return jalankan(async () => {
     const k = await konteksTerbuka(d.halaqahId, d.hari)
     const daftar = daftarUntukHari(k.daftar, d.hari, k.halaqah.geserHari)
-    const a = daftar.amalan.find((x) => x.id === d.amalanId && x.aktif)
+    const a = daftar.amalan.find(
+      (x) => x.id === d.amalanId && amalanBerlaku(x, d.hari),
+    )
     if (!a || (a.jenis !== 'pekanan' && a.jenis !== 'bulanan')) {
       return {
         ok: false,

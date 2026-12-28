@@ -284,10 +284,14 @@ Siapa pun yang membuka tautan undangan anggota yang aktif lalu login langsung me
 | id | uuid PK | |
 | halaqah_id | uuid FK | |
 | nama | text | contoh "Harian", "Pemanasan Ramadhan" |
-| bulan_hijriah | smallint null | null untuk daftar harian. 1 sampai 12 untuk musiman. Unik per halaqah. |
+| bulan_hijriah | smallint null | null untuk daftar harian. 1 sampai 12 untuk musiman. Unik per halaqah di antara daftar yang masih dipakai. |
 | urutan | smallint | |
+| mulai | date null | hari amalan pertama daftar ini dipakai. null berarti sejak awal |
+| selesai | date null | hari amalan pertama daftar ini tidak dipakai lagi. null berarti masih dipakai. Daftar harian selalu null |
 
 Setiap halaqah wajib punya tepat satu daftar dengan `bulan_hijriah` null.
+
+Masa berlaku (`mulai` dan `selesai`, juga ada di `amalan`) menjaga riwayat. Perubahan host berlaku mulai hari amalan saat itu, dan hari yang sudah lewat tetap memakai daftar serta amalan yang berlaku waktu itu. Menghapus berarti mengisi `selesai`. Hak DELETE pada kedua tabel dicabut dari pengguna login, karena menghapus baris ikut menghapus isian anggota.
 
 **amalan**
 
@@ -306,7 +310,10 @@ Setiap halaqah wajib punya tepat satu daftar dengan `bulan_hijriah` null.
 | satuan | text null | contoh "lembar", "rakaat", "hari" |
 | pilihan | jsonb | daftar `Pilihan`, khusus `satu` |
 | bagian | jsonb | daftar `Bagian`, khusus `grup` |
-| aktif | boolean | amalan yang dihapus host jadi `false`, tidak dihapus dari database |
+| aktif | boolean | `true` selama amalan masih dipakai. Jadi `false` bersamaan dengan terisinya `selesai` |
+| mulai, selesai | date null | masa berlaku, sama seperti di `daftar_amalan`. Amalan yang dihapus host mendapat `selesai` |
+
+Mengubah `jenis` mengakhiri baris lama dan membuat baris baru di urutan yang sama, karena bentuk isiannya berbeda. Perubahan lain langsung di baris yang sama, jadi target dan aturan udzur yang baru juga terbaca saat membuka hari lama. Nilai isian yang sudah tersimpan tetap.
 
 Bentuk JSON (lihat juga `lib/domain/types.ts`):
 
@@ -406,6 +413,8 @@ Buat fungsi SQL `security definer` dengan `search_path` terkunci:
 - `jumlah_sudah_isi(halaqah_id, hari)`: mengembalikan satu angka. Boleh dipanggil semua anggota halaqah. Tidak membocorkan siapa.
 - `rekap_halaqah(halaqah_id, dari, sampai)`: khusus host. Mengembalikan baris per orang per hari dengan `skor` dan `tidak_dihitung`. Hari udzur muncul sebagai `tidak_dihitung = true` tanpa kata udzur.
 
+Kelola amalan memakai fungsi `security invoker` yang khusus host: `kelola_amalan`, `simpan_amalan`, `hapus_amalan`, `urutkan_amalan`, `buat_daftar_musiman` (menyalin daftar harian), dan `hapus_daftar_musiman`.
+
 ### 4.3 Aturan akses (RLS)
 
 Nyalakan RLS di semua tabel. Ringkasan:
@@ -417,7 +426,7 @@ Nyalakan RLS di semua tabel. Ringkasan:
 | keanggotaan | anggota halaqah yang sama | host. Pengguna boleh mengubah baris miliknya sendiri hanya untuk keluar, dan host boleh mengubah `ikut_mengisi` dan `sebutan` miliknya |
 | permintaan_gabung | pemohon dan host | pemohon membuat dan membatalkan. Host menerima atau menolak |
 | undangan | host | host |
-| daftar_amalan, amalan | anggota halaqah | host |
+| daftar_amalan, amalan | anggota halaqah | host, tanpa hak DELETE |
 | isian, isian_periode | pemilik. Host lewat fungsi `rekap_halaqah`, tidak lewat select langsung | pemilik, dengan syarat `hari >= hari_ini - boleh_mundur` |
 | udzur | pemilik saja | pemilik saja |
 | catatan_host | host halaqah itu, **kecuali** baris yang `tentang = auth.uid()` | host halaqah itu |
