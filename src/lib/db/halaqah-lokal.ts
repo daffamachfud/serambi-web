@@ -838,6 +838,7 @@ export async function halaqahLokalUntukIsian(hid: string) {
   if (!saya) return null
   return {
     pengguna: sesi.email,
+    bergabungPada: saya.bergabungPada ?? null,
     id: h.id,
     nama: h.nama,
     lat: h.lat,

@@ -293,10 +293,14 @@ Hari terkunci: grup dengan ikon gembok, "Hari ini sudah terkunci", "[Sebutan] me
 
 Judul besar "Raport", RakRewind, segmented Hari, Pekan, Bulan, Tahun.
 
+Tab dan periode disimpan di alamat halaman (`tampil`, `periode`), jadi tombol kembali mengikuti pilihan sebelumnya. Tab awal Bulan. RakRewind dan tombol rewind menyusul bersama Rewind. Kalau pengguna mengisi di beberapa halaqah, ada chip pilihan halaqah di atas.
+
+Angka memakai nilai yang tersimpan. Hari berjalan yang belum diisi dihitung 0%, sama dengan Pantau. Hari sebelum bergabung tidak dihitung. Saat udzur, amalan yang gugur tidak dihitung dan amalan lain tetap dihitung.
+
 - **Hari**: sepuluh hari terakhir, setiap baris berisi tanggal Hijriah, persen, dan batang kecil. Ketuk untuk membuka hari itu di Hari ini.
 - **Pekan**: navigasi pekan, tabel amalan x 7 hari dengan sel bulat (penuh terisi, sebagian setengah, tidak berarsir, kosong bergaris, udzur garis datar), rata-rata pekan, amalan pekanan.
 - **Bulan**: navigasi bulan, KalenderBulan, tiga angka (rata-rata, hari terisi, dari bulan lalu), BatangRekap per amalan, tombol "Lihat rewind [bulan]" (sebelum bulan selesai: "Rewind [bulan] terbit saat maghrib di hari terakhir").
-- **Tahun**: 12 bulan Hijriah dengan persen dan batang. Ramadhan diberi ikon bulan. Catatan: "Raport tahunan lengkap terbit setelah Zulhijah 1448 selesai."
+- **Tahun**: 12 bulan Hijriah dengan persen dan batang. Ramadhan diberi ikon bulan. Ketuk satu bulan untuk membuka tab Bulan. Catatan: "Raport tahunan lengkap terbit setelah Zulhijah 1448 selesai. Bulan sebelum kamu bergabung tidak dihitung."
 
 ### 4.3 Pantau (host)
 

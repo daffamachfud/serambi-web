@@ -26,6 +26,7 @@ export type KonteksIsian = Omit<
   'pilihanHalaqah' | 'isian' | 'periode' | 'udzur'
 > & {
   pengguna: string
+  bergabungPada: string | null
 }
 
 type PenyimpanLokal = {
@@ -77,6 +78,7 @@ export async function bacaKonteksIsian(
     if (!h || !h.ikutMengisi) return null
     return {
       pengguna: h.pengguna,
+      bergabungPada: h.bergabungPada,
       halaqah: {
         id: h.id,
         nama: h.nama,
@@ -97,7 +99,7 @@ export async function bacaKonteksIsian(
   const { supabase, pengguna } = await klien()
   const anggota = await supabase
     .from('keanggotaan')
-    .select('profile_id, peran, ikut_mengisi, sebutan')
+    .select('profile_id, peran, ikut_mengisi, sebutan, bergabung_pada')
     .eq('halaqah_id', hid)
     .eq('status', 'aktif')
   if (anggota.error) gagal()
@@ -153,6 +155,7 @@ export async function bacaKonteksIsian(
 
   return {
     pengguna,
+    bergabungPada: saya.bergabung_pada as string | null,
     halaqah,
     daftar: (daftar.data ?? []).map((d) => ({
       id: d.id as string,
@@ -302,6 +305,29 @@ export async function bacaCatatanIsian(
     })),
     udzur: (udzur.data ?? []).map((u) => u.hari as string),
   }
+}
+
+// Hari amalan pertama yang pernah diisi pengguna di halaqah ini.
+export async function bacaIsianPertama(hid: string): Promise<string | null> {
+  if (!supabaseSiap()) {
+    const pengguna = await penggunaLokal()
+    const hari = lokal()
+      .isian.filter((i) => i.pengguna === pengguna && i.halaqahId === hid)
+      .map((i) => i.hari)
+      .sort()
+    return hari[0] ?? null
+  }
+  const { supabase, pengguna } = await klien()
+  const { data, error } = await supabase
+    .from('isian')
+    .select('hari')
+    .eq('profile_id', pengguna)
+    .eq('halaqah_id', hid)
+    .order('hari')
+    .limit(1)
+    .maybeSingle()
+  if (error) gagal()
+  return (data?.hari as string | undefined) ?? null
 }
 
 function periksaTulis(error: { code?: string; message: string } | null) {
