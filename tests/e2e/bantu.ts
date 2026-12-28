@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { readFile, unlink } from 'node:fs/promises'
 import { expect, type Page } from '@playwright/test'
 
-export async function masuk(page: Page) {
+export async function masuk(page: Page, nama = 'Raka') {
   const email = `hari-${randomUUID()}@contoh.com`
   await page.goto('/masuk')
   await page.getByRole('button', { name: 'Masuk dengan email' }).click()
@@ -15,7 +15,7 @@ export async function masuk(page: Page) {
   await unlink(`.otp-${email}`)
   await page.getByLabel('Kode').fill(kode)
   await page.getByRole('button', { name: 'Verifikasi' }).click()
-  await page.getByLabel('Nama panggilan').fill('Raka')
+  await page.getByLabel('Nama panggilan').fill(nama)
   await page.getByRole('button', { name: 'Lanjut' }).click()
   await page.getByRole('button', { name: 'Ikhwan' }).click()
   await page.getByRole('button', { name: 'Lanjut' }).click()

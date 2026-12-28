@@ -341,7 +341,7 @@ describe('akses database', () => {
       await ditolak(`select * from public.${nama}`, /permission denied/)
     }
     await ditolak(
-      `select * from public.rekap_halaqah('${haizum}', '${hari}', '${hari}')`,
+      `select public.rekap_halaqah('${haizum}', '${hari}', '${hari}')`,
       /permission denied/,
     )
   })
@@ -399,33 +399,122 @@ describe('akses database', () => {
       expect(await q('select * from public.isian_periode')).toEqual([])
       expect(await q('select * from public.udzur')).toEqual([])
 
-      const rekap = await q(
-        `select profile_id, tidak_dihitung from public.rekap_halaqah('${haizum}', '${hari}', '${hari}') order by profile_id`,
-      )
-      expect(rekap).toEqual([
-        { profile_id: fajar, tidak_dihitung: true },
-        { profile_id: raka, tidak_dihitung: true },
-      ])
+      const panggil = async () =>
+        (
+          await q(
+            `select public.rekap_halaqah('${haizum}', '${hari}', '${hari}') as r`,
+          )
+        )[0]?.r as {
+          orang: { id: string; nama: string; catatan: unknown[] }[]
+        } | null
+
+      const rekap = await panggil()
+      expect(rekap?.orang.map((o) => o.id).sort()).toEqual([fajar, raka])
+      for (const o of rekap!.orang) {
+        expect(o.catatan).toEqual([
+          { hari, terisi: true, tidakDihitung: true, nilai: {} },
+        ])
+      }
+      expect(JSON.stringify(rekap)).not.toMatch(/udzur/i)
+      expect(
+        await q(
+          `select public.rekap_anggota('${haizum}', '${raka}', '${hari}', '${hari}')->'isian' as r`,
+        ),
+      ).toEqual([{ r: [] }])
 
       await sebagai(raka)
       expect(
         await q(`select public.jumlah_sudah_isi('${haizum}', '${hari}') as n`),
       ).toEqual([{ n: 2 }])
-      await ditolak(
-        `select * from public.rekap_halaqah('${haizum}', '${hari}', '${hari}')`,
-        /Rekap hanya untuk host/,
-      )
+      expect(await panggil()).toBeNull()
+      expect(
+        await q(
+          `select public.rekap_anggota('${haizum}', '${fajar}', '${hari}', '${hari}') as r`,
+        ),
+      ).toEqual([{ r: null }])
 
       await sebagai(umar)
-      await ditolak(
-        `select * from public.rekap_halaqah('${haizum}', '${hari}', '${hari}')`,
-        /Rekap hanya untuk host/,
-      )
+      expect(await panggil()).toBeNull()
       expect(
         await q(`select public.jumlah_sudah_isi('${haizum}', '${hari}') as n`),
       ).toEqual([{ n: 0 }])
     },
   )
+
+  tes('rekap menjumlahkan nilai yang dihitung saja', async () => {
+    const kemarin = geser(hari, -1)
+    await sebagai('admin')
+    const calon = await q(`
+      select a.id, a.daftar_id from public.amalan a
+      join public.daftar_amalan d on d.id = a.daftar_id
+      where d.halaqah_id = '${haizum}' and d.bulan_hijriah is null
+        and a.jenis in ('satu', 'grup', 'jumlah') and a.target_sepekan is null
+      order by a.urutan limit 3
+    `)
+    const [a, b, c] = calon.map((x) => String(x.id))
+    await q(`update public.amalan set target_sepekan = 3 where id = '${b}'`)
+    await q(
+      `update public.amalan set aktif = false, selesai = '${kemarin}' where id = '${c}'`,
+    )
+    await q(`
+      insert into public.isian
+        (halaqah_id, profile_id, amalan_id, hari, kode, nilai, status, plus)
+      values
+        ('${haizum}', '${raka}', '${a}', '${kemarin}', '{"p":"x"}', 0.5, 'sebagian', false),
+        ('${haizum}', '${raka}', '${b}', '${kemarin}', '"ok"', 1, 'penuh', false),
+        ('${haizum}', '${raka}', '${c}', '${kemarin}', '"ok"', 1, 'penuh', false)
+    `)
+
+    await sebagai(hanif)
+    const hasil = await q(`
+      select o->'catatan' as catatan from jsonb_array_elements(
+        public.rekap_halaqah('${haizum}', '${kemarin}', '${kemarin}')->'orang'
+      ) o where o->>'id' = '${raka}'
+    `)
+    expect(hasil[0]?.catatan).toEqual([
+      {
+        hari: kemarin,
+        terisi: true,
+        tidakDihitung: false,
+        nilai: { [String(calon[0]?.daftar_id)]: 0.5 },
+      },
+    ])
+    const rinci = await q(`
+      select jsonb_array_length(
+        public.rekap_anggota('${haizum}', '${raka}', '${kemarin}', '${kemarin}')->'isian'
+      ) as n
+    `)
+    expect(rinci).toEqual([{ n: 3 }])
+  })
+
+  tes('catatan host ditambah lewat fungsi yang menjaga aturannya', async () => {
+    const tambah = (tentang: string, isi: string) =>
+      `select public.tambah_catatan('${haizum}', '${tentang}', '${isi}')`
+    const baca = async (tentang: string) =>
+      (
+        await q(
+          `select public.rekap_anggota('${haizum}', '${tentang}', '${hari}', '${hari}')->'catatan' as c`,
+        )
+      )[0]?.c as { isi: string; saya: boolean }[] | null
+
+    await sebagai(hanif)
+    await q(tambah(fajar, '  Sedang ujian  '))
+    expect((await baca(fajar))?.map((c) => [c.isi, c.saya])).toContainEqual([
+      'Sedang ujian',
+      true,
+    ])
+    await ditolak(tambah(fajar, '   '), /1 sampai 1000/)
+    await ditolak(tambah(hanif, 'Diri sendiri'), /diri sendiri/)
+    await ditolak(tambah(nadia, 'Halaqah lain'), /tidak ada di halaqah/)
+
+    // Fajar host yang ikut mengisi. Catatan tentang dirinya tidak terkirim.
+    await sebagai(fajar)
+    expect(await baca(fajar)).toBeNull()
+    expect(await baca(raka)).toHaveLength(1)
+
+    await sebagai(raka)
+    await ditolak(tambah(fajar, 'Bukan host'), /hanya bisa ditulis host/)
+  })
 
   tes('catatan host hanya dibaca host lain di halaqah yang sama', async () => {
     await sebagai(raka)

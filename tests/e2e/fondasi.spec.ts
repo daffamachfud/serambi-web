@@ -102,8 +102,9 @@ test('masuk dengan email membuka Hari ini', async ({ page }) => {
     .getByRole('navigation', { name: 'Menu utama' })
     .getByRole('link', { name: 'Halaqah', exact: true })
     .click()
+  // Tanpa `exact`, judul "Belum ada halaqah" di halaman sebelumnya ikut cocok.
   await expect(
-    page.getByRole('heading', { name: 'Halaqah' }).first(),
+    page.getByRole('heading', { name: 'Halaqah', level: 1, exact: true }),
   ).toBeVisible()
   await page.getByRole('link', { name: 'Profil' }).click()
   await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible()

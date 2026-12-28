@@ -14,6 +14,8 @@ type Props = {
   chevron?: boolean
   bahaya?: boolean
   sorot?: boolean
+  // Subjudul merah untuk hal yang perlu diperhatikan.
+  peringatan?: boolean
   href?: string
   onClick?: () => void
 }
@@ -27,6 +29,7 @@ export function Row({
   chevron,
   bahaya,
   sorot,
+  peringatan,
   href,
   onClick,
 }: Props) {
@@ -42,7 +45,11 @@ export function Row({
         >
           {judul}
         </div>
-        {subjudul ? <div className="fn text-sek">{subjudul}</div> : null}
+        {subjudul ? (
+          <div className={cn('fn', peringatan ? 'text-merah' : 'text-sek')}>
+            {subjudul}
+          </div>
+        ) : null}
       </div>
       {nilai ? <div className="sh text-sek">{nilai}</div> : null}
       {kanan}

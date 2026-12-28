@@ -302,11 +302,13 @@ Judul besar "Raport", RakRewind, segmented Hari, Pekan, Bulan, Tahun.
 
 Judul besar "Pantau". Kotak tiga angka: isi hari ini (contoh 6/16), jumlah halaqah, perlu disapa. Tanggal Hijriah dengan bulan kecil. Grup "Halaqah yang kamu pegang": emblem, nama, "Murabbi, 4 dari 9 isi hari ini, pekan ini 57%", lencana amber "1 baru" kalau ada permintaan. Grup "Perlu disapa": avatar, nama, "Haizum, belum isi 3 hari" (merah).
 
+Rekap dibuka dari Pantau atau dari profil halaqah, di `/pantau/[id]`. Mengetuk anggota membuka halaman `/pantau/[id]/[orang]`, bukan lembar, supaya tombol kembali tetap bekerja. "Sapa lewat WhatsApp" membuka WhatsApp dengan pesan siap kirim, lalu host memilih kontaknya. Nomor WA anggota tidak ditampilkan ke host.
+
 ### 4.4 Kelola halaqah (host)
 
 Judul besar nama halaqah, subjudul "9 anggota, tiap Rabu 19.30, halaqah tertutup". Segmented: Rekap, Anggota, Amalan, Kalender.
 
-- **Rekap**: segmented Hari ini, Pekan, Bulan. Tiga angka. Daftar anggota dengan persen dan batang. Catatan: "Persentase hanya terlihat oleh host." Tombol "Rekap ke grup WA" (bawaan tanpa angka per orang).
+- **Rekap**: segmented Hari ini, Pekan, Bulan. Tiga angka. Daftar anggota dengan persen dan batang. Catatan: "Persentase hanya terlihat oleh host." Tombol "Rekap ke grup WA" membuka WhatsApp dengan ringkasan halaqah: jumlah yang sudah isi hari ini dan rata-rata halaqah untuk rentang yang dipilih, tanpa nama dan tanpa angka per orang.
 - **Anggota**: permintaan menunggu (Terima, Tolak), daftar host dengan sebutan, daftar anggota. Ketuk anggota membuka lembar: ringkasan pekan dan bulan, tabel 7 hari, catatan host, kolom catatan baru ("Terbaca oleh semua host Haizum. Raka tidak bisa membacanya."), tombol "Sapa lewat WhatsApp". Baris "Undang lewat tautan" dan "Ajak host lain".
 - **Amalan**: segmented daftar (Harian, Pemanasan, Ramadhan), daftar amalan dengan jenisnya, Tambah amalan, baris "Ambil dari contoh" (kalau daftar kosong: "Mulai dari contoh amalan" dengan subjudul "Pilih satu per satu, lalu ubah sesukamu"), Tambah daftar musiman, Hapus daftar (khusus musiman), grup Pengaturan (Pengingat harian, Boleh isi mundur, Sebutanmu, switch Ikut mengisi yaumiyyah).
 - **Kalender**: Acuan, segmented Mundur 1 hari, Sesuai acuan, Maju 1 hari, pratinjau (Hari ini, 1 Ramadhan, Hari berganti saat maghrib pukul sekian), pilihan Tampil (Publik, Tertutup, Tersembunyi), pilihan Untuk (Ikhwan, Akhwat, Campur). Mengubah Untuk ditolak kalau masih ada anggota yang tidak sesuai.

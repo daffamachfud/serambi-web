@@ -4,15 +4,18 @@ export function berlakuPada(x: MasaBerlaku, hari: string): boolean {
   return (!x.mulai || hari >= x.mulai) && (!x.selesai || hari < x.selesai)
 }
 
-export function amalanBerlaku(a: Amalan, hari: string): boolean {
+export function amalanBerlaku(
+  a: MasaBerlaku & Pick<Amalan, 'aktif'>,
+  hari: string,
+): boolean {
   return (a.aktif || Boolean(a.selesai)) && berlakuPada(a, hari)
 }
 
-export function daftarAktif(
-  daftar: DaftarAmalan[],
+export function daftarAktif<T extends DaftarAmalan>(
+  daftar: T[],
   bulanHijriah: number,
   hari?: string,
-): DaftarAmalan {
+): T {
   const musiman = daftar.find(
     (d) =>
       d.bulanHijriah === bulanHijriah &&

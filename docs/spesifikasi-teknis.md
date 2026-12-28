@@ -60,6 +60,8 @@ serambi/
 │   │       ├── raport/page.tsx
 │   │       ├── raport/rewind/[bulan]/page.tsx
 │   │       ├── pantau/page.tsx
+│   │       ├── pantau/[id]/page.tsx          rekap halaqah (khusus host)
+│   │       ├── pantau/[id]/[orang]/page.tsx  rincian anggota dan catatan host
 │   │       ├── halaqah/page.tsx               daftar halaqah saya
 │   │       ├── halaqah/cari/page.tsx
 │   │       ├── halaqah/baru/page.tsx
@@ -411,7 +413,9 @@ Buat fungsi SQL `security definer` dengan `search_path` terkunci:
 - `is_host(halaqah_id)`: true kalau `auth.uid()` adalah host aktif di halaqah itu.
 - `is_anggota(halaqah_id)`: true kalau `auth.uid()` punya keanggotaan aktif di halaqah itu (anggota atau host).
 - `jumlah_sudah_isi(halaqah_id, hari)`: mengembalikan satu angka. Boleh dipanggil semua anggota halaqah. Tidak membocorkan siapa.
-- `rekap_halaqah(halaqah_id, dari, sampai)`: khusus host. Mengembalikan baris per orang per hari dengan `skor` dan `tidak_dihitung`. Hari udzur muncul sebagai `tidak_dihitung = true` tanpa kata udzur.
+- `rekap_halaqah(halaqah_id, dari, sampai)`: khusus host, selain host mendapat null. Mengembalikan data halaqah, daftar amalan, dan per orang per hari: `terisi`, `tidakDihitung`, serta jumlah nilai per daftar. Persentase dihitung di `lib/domain/rekap.ts` karena pembaginya bergantung daftar aktif menurut kalender Hijriah. Hari udzur muncul sebagai `tidakDihitung = true` tanpa nilai dan tanpa kata udzur.
+- `rekap_anggota(halaqah_id, profile_id, dari, sampai)`: khusus host. Isian per amalan (tanpa hari udzur) dan catatan host. Catatan bernilai null kalau host membuka dirinya sendiri.
+- `tambah_catatan(halaqah_id, tentang, isi)`: `security invoker`, khusus host, 1 sampai 1000 karakter, untuk orang lain yang masih aktif di halaqah.
 
 Kelola amalan memakai fungsi `security invoker` yang khusus host: `kelola_amalan`, `simpan_amalan`, `hapus_amalan`, `urutkan_amalan`, `buat_daftar_musiman` (menyalin daftar harian), dan `hapus_daftar_musiman`.
 
@@ -583,7 +587,9 @@ Untuk satu orang, satu amalan, satu periode: hitung jumlah hari `penuh`, `sebagi
 
 ### 5.9 Perlu disapa
 
-Anggota yang belum mengisi apa pun selama 2 hari berturut-turut atau lebih, dihitung mundur dari hari ini. Hari udzur memutus hitungan.
+Anggota yang belum mengisi apa pun selama 2 hari berturut-turut atau lebih, dihitung mundur dari hari ini. Hari udzur dan hari bergabung memutus hitungan. Hitungan berhenti di 30 hari dan tampil sebagai "Belum isi 30 hari lebih". Host yang ikut mengisi tidak muncul di daftar perlu disapa miliknya sendiri.
+
+Rekap host memakai aturan bagian 5.6 dengan dua tambahan. Hari udzur seluruhnya tidak dihitung, dan hari sebelum anggota bergabung tidak dihitung kecuali terisi. Rata-rata halaqah adalah rata-rata dari persentase tiap orang. Anggota diurutkan dari yang perlu disapa, lalu menurut nama, tidak pernah menurut persentase.
 
 ### 5.10 Batas isi mundur
 
@@ -703,7 +709,6 @@ Selesai kalau: host bisa menyusun daftar Pemanasan Ramadhan sendiri dan anggota 
 
 ## 10. Belum diputuskan
 
-- Format rekap ke grup WA dari host.
 - Domain final (`serambi.id` di dokumen ini hanya contoh).
 
 OTP WhatsApp tidak termasuk daftar ini. Fitur itu ditunda sampai setelah v1, saat ada dana implementasinya.

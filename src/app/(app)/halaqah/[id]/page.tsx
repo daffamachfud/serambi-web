@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import {
   CalendarDots,
+  ChartBar,
   Clock,
   GearSix,
   ListChecks,
@@ -165,6 +166,15 @@ async function IsiDetail({ params }: { params: Promise<{ id: string }> }) {
             {h.hostSaya ? (
               <>
                 <Group>
+                  <Row
+                    judul="Rekap anggota"
+                    subjudul="Hanya terlihat oleh host"
+                    href={`/pantau/${h.id}`}
+                    chevron
+                    kiri={
+                      <ChartBar size={24} className="text-sek" aria-hidden />
+                    }
+                  />
                   <Row
                     judul="Kelola amalan"
                     subjudul="Susun daftar harian dan musiman"

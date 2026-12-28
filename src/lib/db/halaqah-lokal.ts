@@ -6,11 +6,18 @@ import {
   type RingkasHalaqah,
   type Untuk,
 } from '@/lib/domain/halaqah'
+import { amalanBerlaku } from '@/lib/domain/daftar'
 import type { JenisAkun } from '@/lib/domain/profil'
 import type { GeserBulan } from '@/lib/domain/hijriah'
 import type { DrafAmalan } from '@/lib/domain/kelola-amalan'
 import type { Acuan, UbahHalaqah, UbahPeran } from '@/lib/domain/pengaturan'
-import type { Amalan, DaftarAmalan, DaftarContoh } from '@/lib/domain/types'
+import type { DataRekap, RincianAnggota } from '@/lib/domain/rekap'
+import type {
+  Amalan,
+  DaftarAmalan,
+  DaftarContoh,
+  StatusIsian,
+} from '@/lib/domain/types'
 import { seedHalaqah } from './seed-halaqah'
 
 type Anggota = {
@@ -19,6 +26,7 @@ type Anggota = {
   ikutMengisi: boolean
   sebutan: string | null
   aktif: boolean
+  bergabungPada?: string
 }
 
 type AmalanLokal = Amalan & { urutan: number }
@@ -62,6 +70,14 @@ type Data = {
     peran: 'anggota' | 'host'
     pembuat: string
     aktif: boolean
+  }[]
+  catatan: {
+    id: string
+    hid: string
+    tentang: string
+    penulis: string
+    isi: string
+    dibuatPada: string
   }[]
 }
 
@@ -107,6 +123,7 @@ function ambilData(): Data {
     halaqah: [],
     permintaan: [],
     undangan: [],
+    catatan: [],
   }
   for (const h of seedHalaqah) {
     for (const a of h.anggota) {
@@ -364,6 +381,7 @@ export async function rpcHalaqahLokal(
             ikutMengisi: Boolean(p.ikutMengisi),
             sebutan: String(p.sebutan || '') || null,
             aktif: true,
+            bergabungPada: new Date().toISOString(),
           },
         ],
         daftar,
@@ -423,6 +441,7 @@ export async function rpcHalaqahLokal(
             ikutMengisi: true,
             sebutan: null,
             aktif: true,
+            bergabungPada: new Date().toISOString(),
           })
         }
       }
@@ -470,6 +489,7 @@ export async function rpcHalaqahLokal(
           ikutMengisi: u.peran === 'anggota',
           sebutan: null,
           aktif: true,
+          bergabungPada: new Date().toISOString(),
         })
       } else if (u.peran === 'host') {
         a.peran = 'host'
@@ -655,9 +675,157 @@ export async function rpcHalaqahLokal(
       return null
     }
 
+    case 'rekap_halaqah': {
+      const h = data.halaqah.find((x) => x.id === args.hid)
+      if (!h || !host(h)) return null
+      const dari = String(args.dari)
+      const sampai = String(args.sampai)
+      const catatan = catatanLokal()
+      const daftarDari = new Map(
+        h.daftar.flatMap((d) => d.amalan.map((a) => [a.id, { d, a }] as const)),
+      )
+      const hasil: DataRekap = {
+        id: h.id,
+        nama: h.nama,
+        palet: h.palet,
+        tampil: h.tampil,
+        jadwal: h.jadwal,
+        lat: h.lat,
+        lng: h.lng,
+        zonaWaktu: h.zonaWaktu,
+        geserBulan: h.geserBulan,
+        sebutan: aktif(h)?.sebutan ?? null,
+        permintaan: data.permintaan.filter(
+          (p) => p.hid === h.id && p.status === 'menunggu',
+        ).length,
+        daftar: structuredClone(h.daftar).map((d) => ({
+          ...d,
+          amalan: d.amalan.sort(urut),
+        })),
+        orang: h.anggota
+          .filter((a) => a.aktif && a.ikutMengisi)
+          .map((o) => {
+            const udzur = new Set(
+              catatan.udzur
+                .filter(
+                  (u) =>
+                    u.pengguna === o.id && u.hari >= dari && u.hari <= sampai,
+                )
+                .map((u) => u.hari),
+            )
+            const isian = catatan.isian.filter(
+              (i) =>
+                i.pengguna === o.id &&
+                i.halaqahId === h.id &&
+                i.hari >= dari &&
+                i.hari <= sampai,
+            )
+            const hari = new Set([...udzur, ...isian.map((i) => i.hari)])
+            return {
+              id: o.id,
+              nama: data.orang.get(o.id)?.nama ?? 'Anggota',
+              saya: o.id === uid,
+              bergabungPada: o.bergabungPada ?? null,
+              catatan: [...hari].sort().map((t) => {
+                const milik = isian.filter((i) => i.hari === t)
+                const nilai: Record<string, number> = {}
+                if (!udzur.has(t)) {
+                  for (const i of milik) {
+                    const x = daftarDari.get(i.amalanId)
+                    if (!x || x.a.targetSepekan || !amalanBerlaku(x.a, t)) {
+                      continue
+                    }
+                    nilai[x.d.id] = (nilai[x.d.id] ?? 0) + i.nilai
+                  }
+                }
+                return {
+                  hari: t,
+                  terisi: milik.length > 0,
+                  tidakDihitung: udzur.has(t),
+                  nilai,
+                }
+              }),
+            }
+          }),
+      }
+      return hasil
+    }
+
+    case 'rekap_anggota': {
+      const h = data.halaqah.find((x) => x.id === args.hid)
+      if (!h || !host(h)) return null
+      const pid = String(args.pid)
+      if (!aktif(h, pid)?.ikutMengisi) return null
+      const catatan = catatanLokal()
+      const hasil: RincianAnggota = {
+        isian: catatan.isian.filter(
+          (i) =>
+            i.pengguna === pid &&
+            i.halaqahId === h.id &&
+            i.hari >= String(args.dari) &&
+            i.hari <= String(args.sampai) &&
+            !catatan.udzur.some((u) => u.pengguna === pid && u.hari === i.hari),
+        ),
+        catatan:
+          pid === uid
+            ? null
+            : data.catatan
+                .filter((c) => c.hid === h.id && c.tentang === pid)
+                .map((c) => ({
+                  id: c.id,
+                  isi: c.isi,
+                  penulis: data.orang.get(c.penulis)?.nama ?? 'Host',
+                  saya: c.penulis === uid,
+                  dibuatPada: c.dibuatPada,
+                })),
+      }
+      return hasil
+    }
+
+    case 'tambah_catatan': {
+      const h = cari(args.hid)
+      const tentang = String(args.p_tentang)
+      if (!host(h)) return tolak('Catatan hanya bisa ditulis host')
+      if (tentang === uid) {
+        return tolak('Catatan tidak bisa ditulis untuk diri sendiri')
+      }
+      if (!aktif(h, tentang)) {
+        return tolak('Anggota ini sudah tidak ada di halaqah')
+      }
+      data.catatan.unshift({
+        id: randomUUID(),
+        hid: h.id,
+        tentang,
+        penulis: uid,
+        isi: String(args.p_isi),
+        dibuatPada: new Date().toISOString(),
+      })
+      return null
+    }
+
     default:
       return tolak('Permintaan tidak dikenal')
   }
+}
+
+type CatatanLokal = {
+  isian: {
+    pengguna: string
+    halaqahId: string
+    amalanId: string
+    hari: string
+    nilai: number
+    status: StatusIsian
+    plus: boolean
+  }[]
+  udzur: { pengguna: string; hari: string }[]
+}
+
+function catatanLokal(): CatatanLokal {
+  const g = globalThis as typeof globalThis & {
+    serambiIsianLokal?: CatatanLokal
+  }
+  return g.serambiIsianLokal ?? { isian: [], udzur: [] }
 }
 
 export async function halaqahLokalUntukIsian(hid: string) {
@@ -691,16 +859,11 @@ export async function halaqahLokalUntukIsian(hid: string) {
 }
 
 export function jumlahIsianLokal(hid: string, hari: string): number {
-  const g = globalThis as typeof globalThis & {
-    serambiIsianLokal?: {
-      isian: { pengguna: string; halaqahId: string; hari: string }[]
-    }
-  }
   const h = ambilData().halaqah.find((x) => x.id === hid)
   if (!h) return 0
   return new Set(
-    (g.serambiIsianLokal?.isian ?? [])
-      .filter(
+    catatanLokal()
+      .isian.filter(
         (i) =>
           i.halaqahId === hid &&
           i.hari === hari &&
