@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -18,9 +19,12 @@ const ToastContext = createContext<ToastContextValue | null>(null)
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [pesan, setPesan] = useState<string | null>(null)
 
+  const waktu = useRef<number | undefined>(undefined)
+
   const tampilkan = useCallback((teks: string) => {
+    window.clearTimeout(waktu.current)
     setPesan(teks)
-    window.setTimeout(() => setPesan(null), 2500)
+    waktu.current = window.setTimeout(() => setPesan(null), 2500)
   }, [])
 
   const value = useMemo(() => ({ tampilkan }), [tampilkan])
@@ -31,7 +35,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {pesan ? (
         <div
           role="status"
-          className="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-teks px-4 py-2 sh text-bg"
+          className="fixed top-4 left-1/2 z-50 w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-3xl bg-teks px-4 py-2 text-center sh text-bg"
         >
           {pesan}
         </div>

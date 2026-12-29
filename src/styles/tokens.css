@@ -26,6 +26,26 @@
   --redup: #46557a;
   --plus: #f0a33a;
 
+  --palet-teks: #f5f1e8;
+  --navy-d: #14213d;
+  --navy-l: #e3dccb;
+  --navy-m: #7c89a0;
+  --haizum-d: #1f4d3a;
+  --haizum-l: #cfe3d6;
+  --haizum-m: #4e8b6e;
+  --rahmah-d: #4a2c4f;
+  --rahmah-l: #e6d3e8;
+  --rahmah-m: #8c5a93;
+  --azzahra-d: #5b2a3c;
+  --azzahra-l: #f0d5de;
+  --azzahra-m: #a4566f;
+  --alfajr-d: #2a3f5b;
+  --alfajr-l: #d4dfee;
+  --alfajr-m: #5d7fa8;
+  --arrayyan-d: #3d4a1f;
+  --arrayyan-l: #e0e8cc;
+  --arrayyan-m: #7a8c45;
+
   --tepi: 16px;
   --radius-grup: 20px;
   --radius-kartu: 16px;
@@ -158,4 +178,71 @@ html[data-tema='gelap'] {
   --bulan-gelap: #b5c6ba;
   --jalur-busur: #bccdc1;
   --busur: #4e6b5a;
+}
+
+.layar-hari-ini[data-ramadhan='true'] {
+  --bg: #0e1626;
+  --kartu: #1a2540;
+  --teks: #f0eadd;
+  --sek: #a9b3c6;
+  --ter: #8490a8;
+  --garis: #2e3a55;
+  --isi: #25314d;
+  --isi2: #33415f;
+  --tint: #f0a33a;
+  --merah: #ff8a72;
+  --ok: #7fd3a0;
+  --cincin: #3a4766;
+  --jadi: #4a3818;
+  --jadit: #f5f1e8;
+  --cek: #f0a33a;
+  --cekt: #14213d;
+  --lingkar: #f0a33a;
+  --lintas: #33415f;
+  --nyala: #f6d9a2;
+  --redup: #46557a;
+  color-scheme: dark;
+}
+
+.layar-hari-ini[data-udzur='true'] {
+  --jadi: #4e6b5a;
+  --jadit: #f5f1e8;
+  --cek: #f5f1e8;
+  --cekt: #4e6b5a;
+  --lingkar: #4e6b5a;
+}
+
+.kartu-amalan-penuh {
+  background: var(--jadi);
+  color: var(--jadit);
+}
+
+.kartu-amalan-penuh .sub-amalan {
+  color: var(--jadit);
+}
+
+.chip-amalan-penuh {
+  background: color-mix(in srgb, var(--jadit) 14%, transparent);
+  color: var(--jadit);
+}
+
+.chip-amalan-penuh[aria-pressed='true'] {
+  background: var(--cek);
+  color: var(--cekt);
+}
+
+.stepper-amalan-penuh button {
+  background: color-mix(in srgb, var(--jadit) 14%, transparent);
+  color: var(--jadit);
+}
+
+body:has(.layar-hari-ini[data-ramadhan='true']) {
+  --bar: #141d31;
+  --garis: #2e3a55;
+  --tint: #f0a33a;
+  --ter: #8490a8;
+}
+
+body:has(.layar-hari-ini[data-ramadhan='true']) .bingkai-aplikasi {
+  background: #0e1626;
 }

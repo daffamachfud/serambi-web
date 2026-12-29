@@ -26,7 +26,7 @@ Kalau dokumen dan prototype berbeda, ikuti dokumen. Kalau dokumen dan permintaan
 - Tailwind CSS dengan token dari `src/styles/tokens.css`
 - Supabase: PostgreSQL, Auth, Row Level Security (region Singapura)
 - Drizzle ORM untuk skema dan query, migrasi SQL di `supabase/migrations`
-- Serwist untuk service worker PWA
+- Service worker PWA ditulis sendiri di `public/sw.js`, tanpa Serwist (tidak cocok dengan `cacheComponents`)
 - Ikon: Phosphor (`@phosphor-icons/react`)
 - Tes: Vitest untuk `src/lib/domain` dan komponen, cakupan kode lewat `pnpm test:coverage`, Playwright untuk alur UI
 - CI: GitHub Actions menjalankan typecheck, lint, tes, cakupan, build, dan Playwright saat pull request atau push ke `master_versi_1.0.0` dan `master`. Cabang `development` tidak menjalankan CI.
@@ -38,7 +38,7 @@ Kalau dokumen dan prototype berbeda, ikuti dokumen. Kalau dokumen dan permintaan
 ```bash
 pnpm install
 pnpm dev                 # server lokal
-pnpm build               # build produksi, termasuk service worker
+pnpm build               # build produksi
 pnpm lint                # ESLint
 pnpm typecheck           # tsc --noEmit
 pnpm test                # Vitest

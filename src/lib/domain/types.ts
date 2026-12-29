@@ -42,7 +42,14 @@ export type KodeIsian = KodeSatu | number | KodeGrup
 
 export type StatusIsian = 'penuh' | 'sebagian' | 'tidak'
 
-export type Amalan = {
+export type MasaBerlaku = {
+  // Hari amalan pertama yang memakai baris ini. Kosong berarti sejak awal.
+  mulai?: string | null
+  // Hari amalan pertama yang tidak lagi memakainya. Kosong berarti masih dipakai.
+  selesai?: string | null
+}
+
+export type Amalan = MasaBerlaku & {
   id: string
   nama: string
   jenis: JenisAmalan
@@ -57,7 +64,7 @@ export type Amalan = {
   aktif: boolean
 }
 
-export type DaftarAmalan = {
+export type DaftarAmalan = MasaBerlaku & {
   id: string
   nama: string
   bulanHijriah: number | null
