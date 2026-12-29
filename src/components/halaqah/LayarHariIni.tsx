@@ -114,7 +114,11 @@ export function LayarHariIni({
 
   useEffect(() => {
     hariUrl.current = hariTampil
-  }, [hariTampil])
+    const tujuan = tautanHariIni(dataAwal.halaqah.id, hariTampil, hariIni)
+    if (`${window.location.pathname}${window.location.search}` !== tujuan) {
+      window.history.replaceState(null, '', tujuan)
+    }
+  }, [hariTampil, dataAwal.halaqah.id, hariIni])
 
   useEffect(() => {
     if (jumlahMenunggu.current === 0) {
@@ -140,19 +144,27 @@ export function LayarHariIni({
   function samakanUrl(hariDipilih: string) {
     const tujuan = tautanHariIni(h.id, hariDipilih, hariIni)
     if (`${window.location.pathname}${window.location.search}` !== tujuan) {
-      window.history.replaceState(window.history.state, '', tujuan)
+      window.history.replaceState(null, '', tujuan)
     }
+  }
+
+  function jagaUrl(hariDipilih: string) {
+    samakanUrl(hariDipilih)
+    let sisa = 90
+    const tick = () => {
+      if (hariUrl.current !== hariDipilih) return
+      samakanUrl(hariDipilih)
+      sisa -= 1
+      if (sisa > 0) window.requestAnimationFrame(tick)
+    }
+    window.requestAnimationFrame(tick)
   }
 
   function pindahHari(berikut: string) {
     if (berikut === hariTampil) return
     hariUrl.current = berikut
     flushSync(() => setHariTampil(berikut))
-    window.history.pushState(
-      window.history.state,
-      '',
-      tautanHariIni(h.id, berikut, hariIni),
-    )
+    window.history.pushState(null, '', tautanHariIni(h.id, berikut, hariIni))
   }
 
   useEffect(() => {
@@ -222,8 +234,7 @@ export function LayarHariIni({
       jumlahMenunggu.current -= 1
       if (jumlahMenunggu.current === 0) setMenyimpan(false)
       // Aksi server bisa mengembalikan URL ke hari awal. Kembalikan hari yang sedang dilihat.
-      samakanUrl(hariUrl.current)
-      window.requestAnimationFrame(() => samakanUrl(hariUrl.current))
+      jagaUrl(hariUrl.current)
     })
   }
 
