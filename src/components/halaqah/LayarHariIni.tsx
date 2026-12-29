@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -96,6 +97,7 @@ export function LayarHariIni({
   const [waktu, setWaktu] = useState(waktuAwal)
   const [hariTampil, setHariTampil] = useState(hari)
   const [asalHari, setAsalHari] = useState(hari)
+  const hariUrl = useRef(hari)
   const tampil = useRef(catatan)
   const tersimpan = useRef(catatan)
   const menunggu = useRef(new Map<string, number>())
@@ -111,6 +113,10 @@ export function LayarHariIni({
   }
 
   useEffect(() => {
+    hariUrl.current = hariTampil
+  }, [hariTampil])
+
+  useEffect(() => {
     if (jumlahMenunggu.current === 0) {
       tampil.current = ambilCatatan(dataAwal)
       tersimpan.current = ambilCatatan(dataAwal)
@@ -123,15 +129,25 @@ export function LayarHariIni({
   useEffect(() => {
     const pulihkan = () => {
       const diminta = new URLSearchParams(window.location.search).get('hari')
-      setHariTampil(pilihHari(diminta, hariIni))
+      const berikut = pilihHari(diminta, hariIni)
+      hariUrl.current = berikut
+      flushSync(() => setHariTampil(berikut))
     }
     window.addEventListener('popstate', pulihkan)
     return () => window.removeEventListener('popstate', pulihkan)
   }, [hariIni])
 
+  function samakanUrl(hariDipilih: string) {
+    const tujuan = tautanHariIni(h.id, hariDipilih, hariIni)
+    if (`${window.location.pathname}${window.location.search}` !== tujuan) {
+      window.history.replaceState(window.history.state, '', tujuan)
+    }
+  }
+
   function pindahHari(berikut: string) {
     if (berikut === hariTampil) return
-    setHariTampil(berikut)
+    hariUrl.current = berikut
+    flushSync(() => setHariTampil(berikut))
     window.history.pushState(
       window.history.state,
       '',
@@ -205,6 +221,9 @@ export function LayarHariIni({
       }
       jumlahMenunggu.current -= 1
       if (jumlahMenunggu.current === 0) setMenyimpan(false)
+      // Aksi server bisa mengembalikan URL ke hari awal. Kembalikan hari yang sedang dilihat.
+      samakanUrl(hariUrl.current)
+      window.requestAnimationFrame(() => samakanUrl(hariUrl.current))
     })
   }
 
