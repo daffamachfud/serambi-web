@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { Plus, SquaresFour } from '@phosphor-icons/react/dist/ssr'
+import { BarisPasang } from '@/components/offline/PasangAplikasi'
 import { Avatar } from '@/components/ui/Avatar'
 import { Group } from '@/components/ui/Group'
 import { NavBar } from '@/components/ui/NavBar'
@@ -67,6 +68,7 @@ async function IsiProfil() {
         <Row judul="WhatsApp" nilai={wa || 'Belum diisi'} />
       </Group>
       <BagianPengingat />
+      <BarisPasang />
       <Group
         className="mx-4"
         catatan="Halaqah baru langsung aktif kalau tampil tertutup atau tersembunyi. Kamu otomatis jadi host-nya."

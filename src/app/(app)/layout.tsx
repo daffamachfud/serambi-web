@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from 'react'
+import { KirimAntrean } from '@/components/offline/KirimAntrean'
 import { TabBar } from '@/components/ui/TabBar'
 import { bacaSesi } from '@/lib/auth/sesi'
 import { bacaHalaqahSaya } from '@/lib/db/halaqah'
@@ -23,12 +24,20 @@ async function MenuPeran() {
   return <Menu peran={peran} />
 }
 
+async function Pengirim() {
+  const sesi = await bacaSesi().catch(() => null)
+  return sesi?.id ? <KirimAntrean pengguna={sesi.id} /> : null
+}
+
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="bingkai-aplikasi mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-bg">
       <div className="flex-1">
         <Suspense fallback={null}>{children}</Suspense>
       </div>
+      <Suspense fallback={null}>
+        <Pengirim />
+      </Suspense>
       <Suspense
         fallback={
           <div

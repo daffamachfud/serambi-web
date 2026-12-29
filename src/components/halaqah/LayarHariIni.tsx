@@ -6,16 +6,30 @@ import { useRouter } from 'next/navigation'
 import {
   Bell,
   CaretRight,
+  CloudSlash,
   EyeSlash,
   LockSimple,
   MoonStars,
   SunHorizon,
 } from '@phosphor-icons/react/dist/ssr'
+import {
+  antre,
+  catatEntri,
+  kirimEntri,
+  useAntrean,
+  useTersambung,
+} from '@/components/offline/antrean'
+import { KartuPasang } from '@/components/offline/PasangAplikasi'
 import { Group } from '@/components/ui/Group'
 import { Row } from '@/components/ui/Row'
 import { Stepper } from '@/components/ui/Stepper'
 import { Switch } from '@/components/ui/Switch'
 import { useToast } from '@/components/ui/Toast'
+import {
+  entriTertunda,
+  lapisiCatatan,
+  type MuatanIsian,
+} from '@/lib/domain/antrean'
 import { amalanBerlaku } from '@/lib/domain/daftar'
 import {
   ambilCatatan,
@@ -47,12 +61,6 @@ import { hariAmalan } from '@/lib/domain/maghrib'
 import { kunciPekan } from '@/lib/domain/periode'
 import type { Amalan, KodeIsian } from '@/lib/domain/types'
 import { tambahHari } from '@/lib/domain/waktu'
-import {
-  aturUdzur,
-  isiAmalan,
-  isiPeriode,
-  type HasilIsian,
-} from '@/server/actions/isian'
 import { KartuAmalan } from './KartuAmalan'
 import { LangitHeader } from './LangitHeader'
 import { StripHari } from './StripHari'
@@ -64,6 +72,8 @@ export function LayarHariIni({
   waktuAwal,
   namaProfil,
   rewind,
+  pengguna,
+  sejakSimpanan,
 }: {
   dataAwal: DataHariIni
   hari: string
@@ -71,6 +81,9 @@ export function LayarHariIni({
   waktuAwal: number
   namaProfil: string
   rewind: { judul: string; href: string } | null
+  pengguna: string
+  // Waktu muat halaman kalau dibuka dari simpanan perangkat, selain itu null.
+  sejakSimpanan: number | null
 }) {
   const router = useRouter()
   const { tampilkan } = useToast()
@@ -82,7 +95,6 @@ export function LayarHariIni({
   const [waktu, setWaktu] = useState(waktuAwal)
   const tampil = useRef(catatan)
   const tersimpan = useRef(catatan)
-  const antrean = useRef<Promise<void>>(Promise.resolve())
   const menunggu = useRef(new Map<string, number>())
   const jumlahMenunggu = useRef(0)
 
@@ -124,12 +136,17 @@ export function LayarHariIni({
     }
   }, [waktuAwal, lat, lng, zonaWaktu, hariIni, router])
 
+  const antrean = useAntrean()
+  const tersambung = useTersambung()
+
   function simpan(
     perubahan: PerubahanCatatan,
-    jalankan: () => Promise<HasilIsian>,
+    muatan: MuatanIsian,
     pesan?: string,
   ) {
     const kunci = kunciCatatan(perubahan)
+    // Dicatat di perangkat dulu supaya tidak hilang kalau aplikasi ditutup.
+    const entri = catatEntri({ pengguna, perubahan, muatan })
     tampil.current = terapkanCatatan(tampil.current, perubahan)
     setCatatan(tampil.current)
     menunggu.current.set(kunci, (menunggu.current.get(kunci) ?? 0) + 1)
@@ -141,22 +158,15 @@ export function LayarHariIni({
       // Getaran hanya tambahan.
     }
 
-    antrean.current = antrean.current.then(async () => {
-      let hasil: HasilIsian
-      try {
-        hasil = await jalankan()
-      } catch {
-        hasil = {
-          ok: false,
-          pesan:
-            'Isian belum tersimpan. Periksa sambungan internet kamu lalu coba lagi.',
-        }
-      }
+    void antre(async () => {
+      const hasil = await kirimEntri(entri)
       const sisa = (menunggu.current.get(kunci) ?? 1) - 1
       if (sisa > 0) menunggu.current.set(kunci, sisa)
       else menunggu.current.delete(kunci)
 
-      if (hasil.ok) {
+      if (hasil.jenis === 'tertunda') {
+        tampilkan('Tersimpan di perangkat, dikirim saat online')
+      } else if (hasil.jenis === 'terkirim') {
         tersimpan.current = terapkanCatatan(tersimpan.current, perubahan)
         if (pesan) tampilkan(pesan)
       } else {
@@ -172,7 +182,15 @@ export function LayarHariIni({
     })
   }
 
-  const data: DataHariIni = { ...dataAwal, ...catatan }
+  const data: DataHariIni = {
+    ...dataAwal,
+    ...lapisiCatatan(catatan, antrean, {
+      pengguna,
+      halaqahId: h.id,
+      sejak: sejakSimpanan,
+    }),
+  }
+  const tertunda = menyimpan ? 0 : entriTertunda(antrean, pengguna).length
   const terbuka = bisaDiisi(hari, hariIni, h.bolehMundur)
   const r = ringkasHari(data, hari)
   const hij = hijriah(hari, h)
@@ -205,7 +223,7 @@ export function LayarHariIni({
         hari,
         nilai: kode === null ? null : buatIsian(a, hari, kode),
       },
-      () => isiAmalan({ halaqahId: h.id, amalanId: a.id, hari, kode }),
+      { aksi: 'isian', halaqahId: h.id, amalanId: a.id, hari, kode },
     )
   }
 
@@ -240,13 +258,13 @@ export function LayarHariIni({
             onChange={(n) =>
               simpan(
                 { jenis: 'periode', amalanId: a.id, kunci, angka: n },
-                () =>
-                  isiPeriode({
-                    halaqahId: h.id,
-                    amalanId: a.id,
-                    hari,
-                    angka: n,
-                  }),
+                {
+                  aksi: 'periode',
+                  halaqahId: h.id,
+                  amalanId: a.id,
+                  hari,
+                  angka: n,
+                },
               )
             }
           />
@@ -259,6 +277,7 @@ export function LayarHariIni({
     <div
       className="layar-hari-ini min-h-full bg-bg pb-6 text-teks"
       data-ramadhan={ramadhan}
+      data-simpan-offline={h.id}
       data-udzur={r.udzur}
       onClickCapture={(e) => {
         if (
@@ -289,6 +308,33 @@ export function LayarHariIni({
             <b className="hl tabular-nums">{w.maghrib}</b>
           </span>
           <b className="t2 text-right tabular-nums">{labelSisa(w.sisaMenit)}</b>
+        </div>
+      ) : null}
+
+      {!tersambung || tertunda > 0 ? (
+        <div
+          role="status"
+          className="squircle mx-4 mt-4 flex items-start gap-3 bg-kartu px-4 py-3"
+        >
+          <CloudSlash
+            size={24}
+            className="mt-0.5 shrink-0 text-sek"
+            aria-hidden
+          />
+          <div>
+            <p className="bd font-semibold">
+              {tersambung
+                ? `${tertunda} isian belum terkirim`
+                : 'Kamu sedang offline'}
+            </p>
+            <p className="fn text-sek">
+              {tersambung
+                ? 'Tersimpan di perangkat dan dikirim lagi otomatis.'
+                : tertunda > 0
+                  ? `${tertunda} isian tersimpan di perangkat dan dikirim saat online.`
+                  : 'Kamu tetap bisa mengisi. Isiannya dikirim saat online.'}
+            </p>
+          </div>
         </div>
       ) : null}
 
@@ -357,6 +403,7 @@ export function LayarHariIni({
       ) : null}
 
       <div className="mt-4 flex flex-col gap-6 px-4">
+        {data.isian.length > 0 ? <KartuPasang /> : null}
         {!terbuka ? (
           <Group>
             <div className="flex items-center gap-3 px-4 py-3">
@@ -391,7 +438,7 @@ export function LayarHariIni({
               onChange={(aktif) =>
                 simpan(
                   { jenis: 'udzur', hari, aktif },
-                  () => aturUdzur({ halaqahId: h.id, hari, aktif }),
+                  { aksi: 'udzur', halaqahId: h.id, hari, aktif },
                   aktif
                     ? 'Ditandai udzur. Amalan bertanda tidak dihitung'
                     : undefined,

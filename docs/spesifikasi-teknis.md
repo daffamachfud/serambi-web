@@ -16,7 +16,7 @@ Dokumen ini acuan kode. Acuan tampilan ada di `desain.md`. Acuan perilaku yang b
 | Database | Supabase PostgreSQL, region Singapura | Postgres penuh, login, dan Row Level Security dalam satu layanan. |
 | ORM | Drizzle | Tipe aman, migrasi berupa SQL biasa. |
 | Login | Supabase Auth: masuk dengan email, lalu Google | Gratis. OTP WhatsApp tidak masuk v1 karena belum ada dana implementasinya. |
-| PWA | Manifest bawaan Next.js + Serwist | Bisa dipasang di layar utama dan tetap terbuka saat sinyal lemah. |
+| PWA | Manifest bawaan Next.js + service worker sendiri (`public/sw.js`) | Bisa dipasang di layar utama dan tetap terbuka saat sinyal lemah. |
 | Ikon | Phosphor | Sama dengan desain. |
 | Waktu salat | `adhan` (adhan-js) | Hitung maghrib per lokasi halaqah. |
 | Validasi | Zod | Setiap Server Action memvalidasi input. |
@@ -50,8 +50,7 @@ serambi/
 │   │   ├── layout.tsx             font, tema, provider
 │   │   ├── globals.css
 │   │   ├── manifest.ts            web app manifest
-│   │   ├── sw.ts                  service worker (Serwist)
-│   │   ├── ~offline/page.tsx      halaman saat offline
+│   │   ├── offline/page.tsx       halaman saat offline
 │   │   ├── masuk/page.tsx         masuk dengan email, lalu Google
 │   │   ├── u/[token]/page.tsx     buka undangan dari tautan WA
 │   │   └── (app)/                 semua layar setelah login, punya tab bar
@@ -639,8 +638,11 @@ Nomor WA di v1 hanya disimpan, tanpa verifikasi. OTP WhatsApp tidak dibangun di 
 ## 8. PWA
 
 - `app/manifest.ts`: nama "Serambi", `display: standalone`, `start_url: /hari-ini`, `theme_color` sesuai langit siang, ikon 192, 512, dan maskable.
-- Serwist: precache aset statis, cache halaman Hari ini terakhir, halaman `~offline` untuk rute lain.
-- Isian saat offline: tombol tetap bisa ditekan, simpan ke antrean IndexedDB, kirim ulang saat online. Tampilkan toast "Tersimpan di perangkat, dikirim saat online".
+- `public/sw.js`: simpan aset statis, simpan halaman Hari ini terakhir per halaqah, halaman `/offline` untuk rute lain. Ditulis sendiri karena Serwist untuk Turbopack memakai `dynamic = 'force-static'` yang tidak bisa dipakai bersama `cacheComponents`. Hanya aktif di build produksi.
+- Halaman Hari ini diambil dari jaringan dulu. Kalau gagal atau lebih dari 6 detik, dipakai halaman tersimpan. Hari dan jamnya dihitung ulang dari jam perangkat, jadi hari baru tetap bisa diisi.
+- Isian saat offline: tombol tetap bisa ditekan, simpan ke antrean di `localStorage` (`serambi-antrean`), kirim ulang saat online. Tampilkan toast "Tersimpan di perangkat, dikirim saat online". Setiap isian dicatat di antrean sebelum dikirim, supaya tidak hilang kalau aplikasi ditutup.
+- Server tetap memeriksa batas isi mundur. Isian yang baru terkirim setelah harinya terkunci ditolak dan pengguna diberi tahu.
+- Antrean menyimpan id pengguna dan hanya dikirim oleh pengguna yang sama. Halaman tersimpan dihapus saat layar masuk dibuka.
 - Notifikasi push ditunda sampai setelah Ramadhan. Di iPhone, push hanya jalan setelah aplikasi ditambahkan ke Home Screen.
 - Tampilkan petunjuk "Tambahkan ke layar utama" sekali setelah pengguna mengisi untuk pertama kali.
 

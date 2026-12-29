@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { Hanken_Grotesk, Source_Serif_4 } from 'next/font/google'
+import { PendaftarSw } from '@/components/offline/PendaftarSw'
 import { TemaProvider } from '@/components/tema/TemaProvider'
 import { skripTema } from '@/components/tema/skripTema'
 import { ToastProvider } from '@/components/ui/Toast'
@@ -21,6 +22,7 @@ const sourceSerif = Source_Serif_4({
 export const metadata: Metadata = {
   title: 'Serambi',
   description: 'Halaqah yaumiyyah dengan kalender Hijriah',
+  appleWebApp: { capable: true, title: 'Serambi', statusBarStyle: 'default' },
 }
 
 export const viewport: Viewport = {
@@ -43,6 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-full bg-bg text-teks">
         <TemaProvider>
           <ToastProvider>{children}</ToastProvider>
+          <PendaftarSw />
         </TemaProvider>
       </body>
     </html>

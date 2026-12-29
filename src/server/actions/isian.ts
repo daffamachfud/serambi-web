@@ -25,7 +25,8 @@ import { hariAmalan } from '@/lib/domain/maghrib'
 import { profilLengkap } from '@/lib/domain/profil'
 
 export type HasilIsian =
-  { ok: true; isian?: Isian | null } | { ok: false; pesan: string }
+  | { ok: true; isian?: Isian | null }
+  | { ok: false; pesan: string; ulang?: true }
 
 const idAmalan = z.string().min(1).max(160)
 const hariSchema = z.string().refine(tanggalSah, 'Tanggal belum benar')
@@ -59,7 +60,12 @@ const tidakSah = {
 async function jalankan(kerja: () => Promise<HasilIsian>): Promise<HasilIsian> {
   try {
     if (!profilLengkap(await bacaProfil())) {
-      return { ok: false, pesan: 'Masuk dan lengkapi profil kamu dulu' }
+      // Isian ditahan di perangkat sampai pengguna masuk lagi.
+      return {
+        ok: false,
+        pesan: 'Masuk dan lengkapi profil kamu dulu',
+        ulang: true,
+      }
     }
     const hasil = await kerja()
     if (hasil.ok) {

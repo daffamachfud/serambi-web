@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
+import { bersihkanPerangkat } from '@/components/offline/antrean'
 import { Button } from '@/components/ui/Button'
 import { Group } from '@/components/ui/Group'
 import { TombolGoogle } from '@/components/ui/TombolGoogle'
@@ -36,6 +37,10 @@ export function MasukLayar({ lokal }: Props) {
   const emailOk = emailSah(emailBersih)
   const kodePenuh = kode.length === 6
   const kodeSalah = langkah === 'kode' && pesan === 'Kode belum cocok'
+
+  useEffect(() => {
+    bersihkanPerangkat().catch(() => undefined)
+  }, [])
 
   useEffect(() => {
     if (sisaKirim <= 0) return
@@ -307,9 +312,7 @@ export function MasukLayar({ lokal }: Props) {
       <div className="pt-10">
         <p className="fn text-sek">Serambi</p>
         <h1 className="lt mt-3">Halaqah yang tenang</h1>
-        <p className="co mt-3 text-sek">
-          Isi amalan harian bersama halaqahmu.
-        </p>
+        <p className="co mt-3 text-sek">Isi amalan harian bersama halaqahmu.</p>
       </div>
       <div className="flex flex-col gap-3 pb-6">
         <Button onClick={() => setLangkah('email')}>Masuk dengan email</Button>

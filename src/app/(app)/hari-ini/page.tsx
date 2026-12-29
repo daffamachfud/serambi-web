@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { io } from 'next/cache'
 import { CobaLagi } from '@/components/halaqah/CobaLagi'
-import { LayarHariIni } from '@/components/halaqah/LayarHariIni'
+import { HariIni } from '@/components/halaqah/HariIni'
 import { GalatLayar } from '@/components/halaqah/TampilanHalaqah'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { KeadaanLayar } from '@/components/ui/KeadaanLayar'
@@ -25,6 +25,7 @@ import {
   judulRewind,
   tautanRewind,
 } from '@/lib/domain/rewind'
+import { tambahHari } from '@/lib/domain/waktu'
 
 type Params = Promise<{
   halaqah?: string | string[]
@@ -77,13 +78,20 @@ async function IsiHariIni({ searchParams }: { searchParams: Params }) {
       hariIni,
     )
     const { dari, sampai } = rentangData(hari, hariIni, k.halaqah.geserBulan)
+    // Strip tujuh hari juga dibuka saat offline, jadi angka pekan dan bulan
+    // sebelumnya ikut dimuat.
+    const kunci = [
+      ...new Set(
+        [hari, hariIni, tambahHari(hariIni, -6)].flatMap((x) => [
+          kunciPekan(x),
+          kunciBulan(hijriah(x, k.halaqah)),
+        ]),
+      ),
+    ]
     const selesai =
       hari === hariIni ? bulanBaruSelesai(hariIni, k.halaqah.geserBulan) : null
     const [catatan, terisi] = await Promise.all([
-      bacaCatatanIsian(k, dari, sampai, [
-        kunciPekan(hari),
-        kunciBulan(hijriah(hari, k.halaqah)),
-      ]),
+      bacaCatatanIsian(k, dari, sampai, kunci),
       bacaRentangTerisi(k.halaqah.id, selesai ? [selesai] : []),
     ])
     const rewind =
@@ -102,7 +110,14 @@ async function IsiHariIni({ searchParams }: { searchParams: Params }) {
       sebutanSaya: k.sebutanSaya,
       ...catatan,
     }
-    return { jenis: 'isi' as const, data, hari, hariIni, rewind }
+    return {
+      jenis: 'isi' as const,
+      data,
+      hari,
+      hariIni,
+      rewind,
+      pengguna: k.pengguna,
+    }
   }
 
   let hasil: Awaited<ReturnType<typeof muat>>
@@ -141,8 +156,8 @@ async function IsiHariIni({ searchParams }: { searchParams: Params }) {
   }
 
   return (
-    <LayarHariIni
-      key={`${hasil.data.halaqah.id}:${hasil.hari}:${hasil.hariIni}`}
+    <HariIni
+      pengguna={hasil.pengguna}
       dataAwal={hasil.data}
       hari={hasil.hari}
       hariIni={hasil.hariIni}
