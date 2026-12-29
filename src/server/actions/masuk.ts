@@ -12,13 +12,14 @@ import {
   simpanSesiLokal,
 } from '@/lib/auth/lokal'
 import { emailSah, kodeSah, rapikanEmail, rapikanKode } from '@/lib/auth/email'
+import { sisaDariPesanAuth } from '@/lib/auth/jeda-otp'
 import { authSiap, pakaiAuthLokal } from '@/lib/auth/mode'
 import { supabaseSiap } from '@/lib/supabase/env'
 import { buatKlienServer } from '@/lib/supabase/server'
 
 export type HasilMasuk =
   | { ok: true; kodeLokal?: string }
-  | { ok: false; pesan: string }
+  | { ok: false; pesan: string; sisaDetik?: number }
 
 async function asalSitus(): Promise<string> {
   const h = await headers()
@@ -71,7 +72,18 @@ export async function kirimKodeEmail(input: {
       options: { shouldCreateUser: true },
     })
     if (error) {
-      return { ok: false, pesan: 'Kode belum terkirim. Coba lagi sebentar lagi.' }
+      const sisa = sisaDariPesanAuth(error.message)
+      if (sisa) {
+        return {
+          ok: false,
+          pesan: `Kirim ulang dalam ${sisa} detik`,
+          sisaDetik: sisa,
+        }
+      }
+      return {
+        ok: false,
+        pesan: 'Kode belum terkirim. Coba lagi sebentar lagi.',
+      }
     }
     return { ok: true }
   }
