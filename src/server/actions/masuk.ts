@@ -1,7 +1,7 @@
 'use server'
 
 import { writeFile } from 'node:fs/promises'
-import { cookies, headers } from 'next/headers'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import {
@@ -20,13 +20,6 @@ import { buatKlienServer } from '@/lib/supabase/server'
 export type HasilMasuk =
   | { ok: true; kodeLokal?: string }
   | { ok: false; pesan: string; sisaDetik?: number }
-
-async function asalSitus(): Promise<string> {
-  const h = await headers()
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000'
-  const proto = h.get('x-forwarded-proto') ?? 'http'
-  return `${proto}://${host}`
-}
 
 const skemaEmail = z.object({
   email: z.string(),
@@ -100,27 +93,7 @@ export async function kirimKodeEmail(input: {
 }
 
 export async function masukDenganGoogle(): Promise<HasilMasuk> {
-  if (supabaseSiap()) {
-    const supabase = await buatKlienServer()
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${await asalSitus()}/auth/callback` },
-    })
-    if (error || !data.url) {
-      return {
-        ok: false,
-        pesan: 'Masuk dengan Google belum tersambung. Coba lagi sebentar lagi.',
-      }
-    }
-    redirect(data.url)
-  }
-
-  if (!pakaiAuthLokal()) {
-    return { ok: false, pesan: 'Masuk dengan Google belum tersambung' }
-  }
-
-  await simpanSesiLokal('google@contoh.com')
-  redirect('/lengkapi')
+  return { ok: false, pesan: 'Masuk dengan Google sedang ditutup' }
 }
 
 export async function verifikasiKodeEmail(input: {
