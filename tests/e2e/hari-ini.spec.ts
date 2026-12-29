@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { hijriah } from '../../src/lib/domain/hijriah'
+import { hijriah, labelHijriah } from '../../src/lib/domain/hijriah'
 import { hariAmalan } from '../../src/lib/domain/maghrib'
 import { tambahHari } from '../../src/lib/domain/waktu'
 import { buat, masuk } from './bantu'
@@ -98,12 +98,21 @@ test('anggota mengisi, mengubah, dan mengosongkan amalan harian', async ({
 
   const strip = page.getByRole('navigation', { name: 'Pilih hari' })
   await expect(strip.getByRole('link')).toHaveCount(7)
+  const kemarin = tambahHari(hari, -1)
   await strip.getByRole('link').nth(5).click()
-  await expect(page).toHaveURL(new RegExp(`hari=${tambahHari(hari, -1)}`))
+  await expect(page).toHaveURL(new RegExp(`hari=${kemarin}`))
+  await expect(
+    page.getByRole('heading', {
+      name: labelHijriah(hijriah(kemarin, { geserBulan: {} })),
+      level: 2,
+    }),
+  ).toBeVisible()
   await expect(dhuha.getByText('Target 4 rakaat')).toBeVisible()
   await dhuha.getByRole('checkbox').click()
   await tungguSimpan(page)
+  await expect(page).toHaveURL(new RegExp(`hari=${kemarin}`))
   await page.reload()
+  await expect(page).toHaveURL(new RegExp(`hari=${kemarin}`))
   await expect(dhuha.getByText('Sudah, 4 rakaat')).toBeVisible()
 
   await strip.getByRole('link').nth(0).click()
