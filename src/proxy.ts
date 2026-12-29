@@ -20,6 +20,10 @@ const RUTE_BEBAS = new Set([
   '/lengkapi',
 ])
 
+function pratinjauTerbuka(): boolean {
+  return process.env.NODE_ENV !== 'production' || process.env.AUTH_LOKAL === '1'
+}
+
 function ruteAplikasi(path: string): boolean {
   return (
     path === '/hari-ini' ||
@@ -48,6 +52,9 @@ function metadataLengkap(meta: unknown): boolean {
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
+  if (path === '/pratinjau' && !pratinjauTerbuka()) {
+    return new NextResponse(null, { status: 404 })
+  }
   let response = NextResponse.next({ request })
   let masuk = false
   let lengkap = false

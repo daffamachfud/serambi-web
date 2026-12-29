@@ -7,6 +7,7 @@ import { Group } from '@/components/ui/Group'
 import { TombolGoogle } from '@/components/ui/TombolGoogle'
 import { useToast } from '@/components/ui/Toast'
 import { emailSah, rapikanEmail } from '@/lib/auth/email'
+import { JEDA_KIRIM_ULANG, sisaJeda } from '@/lib/auth/jeda-otp'
 import {
   kirimKodeEmail,
   masukDenganGoogle,
@@ -17,7 +18,33 @@ import { KolomKode } from './KolomKode'
 
 type Langkah = 'awal' | 'email' | 'kode' | 'google'
 
-const JEDA_KIRIM_ULANG = 30
+const KUNCI_JEDA = 'serambi-jeda-otp'
+
+function bacaJeda(): Record<string, number> {
+  try {
+    const mentah = sessionStorage.getItem(KUNCI_JEDA)
+    if (!mentah) return {}
+    const isi = JSON.parse(mentah) as unknown
+    if (!isi || typeof isi !== 'object') return {}
+    return Object.fromEntries(
+      Object.entries(isi).filter(
+        (entri): entri is [string, number] => typeof entri[1] === 'number',
+      ),
+    )
+  } catch {
+    return {}
+  }
+}
+
+function catatJeda(email: string, mulai: number) {
+  const isi = bacaJeda()
+  isi[email] = mulai
+  sessionStorage.setItem(KUNCI_JEDA, JSON.stringify(isi))
+}
+
+function sisaUntuk(email: string, sekarang = Date.now()): number {
+  return sisaJeda(bacaJeda()[email], sekarang)
+}
 
 type Props = {
   lokal: boolean
@@ -51,13 +78,30 @@ export function MasukLayar({ lokal }: Props) {
   }, [sisaKirim])
 
   function kirim() {
+    const sisa = sisaUntuk(emailBersih)
+    if (sisa > 0) {
+      setSisaKirim(sisa)
+      setPesan(null)
+      if (langkah !== 'kode') setLangkah('kode')
+      return
+    }
     setPesan(null)
     mulai(async () => {
       const hasil = await kirimKodeEmail({ email })
       if (!hasil.ok) {
+        if (hasil.sisaDetik) {
+          catatJeda(
+            emailBersih,
+            Date.now() - (JEDA_KIRIM_ULANG - hasil.sisaDetik) * 1000,
+          )
+          setSisaKirim(hasil.sisaDetik)
+          setPesan(null)
+          return
+        }
         setPesan(hasil.pesan)
         return
       }
+      catatJeda(emailBersih, Date.now())
       setKode('')
       setKodeLokal(hasil.kodeLokal ?? null)
       setLangkah('kode')
@@ -152,8 +196,10 @@ export function MasukLayar({ lokal }: Props) {
                   placeholder="nama@contoh.com"
                   value={email}
                   onChange={(event) => {
-                    setEmail(event.target.value)
+                    const nilai = event.target.value
+                    setEmail(nilai)
                     setPesan(null)
+                    setSisaKirim(sisaUntuk(rapikanEmail(nilai)))
                   }}
                   className="min-h-[52px] w-full bg-transparent px-4 t3 font-semibold text-teks outline-none placeholder:font-normal placeholder:text-ter"
                 />
@@ -162,21 +208,25 @@ export function MasukLayar({ lokal }: Props) {
             <p
               role="status"
               className={`fn min-h-[18px] px-8 pt-2 ${
-                tampilSalah || pesan ? 'text-merah' : 'text-sek'
+                tampilSalah || (pesan && sisaKirim <= 0)
+                  ? 'text-merah'
+                  : 'text-sek'
               }`}
             >
               {tampilSalah
                 ? 'Email belum benar.'
-                : (pesan ??
-                  (lokal
-                    ? 'Di pengembangan, kode muncul di layar berikutnya.'
-                    : 'Kodenya kami kirim ke email kamu.'))}
+                : sisaKirim > 0
+                  ? `Kirim ulang dalam ${sisaKirim} detik`
+                  : (pesan ??
+                    (lokal
+                      ? 'Di pengembangan, kode muncul di layar berikutnya.'
+                      : 'Kodenya kami kirim ke email kamu.'))}
             </p>
           </div>
           <div className="px-4 pt-3">
             <Button
               type="submit"
-              disabled={!emailOk || pending}
+              disabled={!emailOk || pending || sisaKirim > 0}
               className="disabled:bg-isi disabled:text-sek disabled:opacity-100"
             >
               Kirim kode
@@ -196,6 +246,7 @@ export function MasukLayar({ lokal }: Props) {
           onKiri={() => {
             setPesan(null)
             setKode('')
+            setSisaKirim(sisaUntuk(emailBersih))
             setLangkah('email')
           }}
         />
@@ -228,16 +279,20 @@ export function MasukLayar({ lokal }: Props) {
               setPesan(null)
             }}
           />
-          {kodeSalah || sisaKirim > 0 ? (
+          {kodeSalah || sisaKirim > 0 || pesan ? (
             <p
               role="status"
               className={`fn min-h-[18px] px-8 pt-1 text-center ${
-                kodeSalah ? 'text-merah' : 'text-sek'
+                kodeSalah || (pesan && sisaKirim <= 0)
+                  ? 'text-merah'
+                  : 'text-sek'
               }`}
             >
               {kodeSalah
                 ? 'Kode salah. Cek lagi, lalu ketik ulang.'
-                : `Kirim ulang dalam ${sisaKirim} detik`}
+                : sisaKirim > 0
+                  ? `Kirim ulang dalam ${sisaKirim} detik`
+                  : pesan}
             </p>
           ) : (
             <button
@@ -264,6 +319,7 @@ export function MasukLayar({ lokal }: Props) {
                 onClick={() => {
                   setPesan(null)
                   setKode('')
+                  setSisaKirim(sisaUntuk(emailBersih))
                   setLangkah('email')
                 }}
               >
@@ -315,7 +371,14 @@ export function MasukLayar({ lokal }: Props) {
         <p className="co mt-3 text-sek">Isi amalan harian bersama halaqahmu.</p>
       </div>
       <div className="flex flex-col gap-3 pb-6">
-        <Button onClick={() => setLangkah('email')}>Masuk dengan email</Button>
+        <Button
+          onClick={() => {
+            setSisaKirim(sisaUntuk(emailBersih))
+            setLangkah('email')
+          }}
+        >
+          Masuk dengan email
+        </Button>
         <TombolGoogle disabled={pending} onClick={google} />
       </div>
     </main>

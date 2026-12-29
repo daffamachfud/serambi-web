@@ -38,6 +38,7 @@ import {
   bisaDiisi,
   buatIsian,
   daftarUntukHari,
+  pilihHari,
   formatAngka,
   hariBulan,
   hitungPekan,
@@ -93,6 +94,8 @@ export function LayarHariIni({
   const [sumber, setSumber] = useState(dataAwal)
   const [menyimpan, setMenyimpan] = useState(false)
   const [waktu, setWaktu] = useState(waktuAwal)
+  const [hariTampil, setHariTampil] = useState(hari)
+  const [asalHari, setAsalHari] = useState(hari)
   const tampil = useRef(catatan)
   const tersimpan = useRef(catatan)
   const menunggu = useRef(new Map<string, number>())
@@ -101,6 +104,10 @@ export function LayarHariIni({
   if (sumber !== dataAwal) {
     setSumber(dataAwal)
     if (!menyimpan) setCatatan(ambilCatatan(dataAwal))
+  }
+  if (hari !== asalHari) {
+    setAsalHari(hari)
+    setHariTampil(hari)
   }
 
   useEffect(() => {
@@ -112,6 +119,25 @@ export function LayarHariIni({
 
   const h = dataAwal.halaqah
   const { lat, lng, zonaWaktu } = h
+
+  useEffect(() => {
+    const pulihkan = () => {
+      const diminta = new URLSearchParams(window.location.search).get('hari')
+      setHariTampil(pilihHari(diminta, hariIni))
+    }
+    window.addEventListener('popstate', pulihkan)
+    return () => window.removeEventListener('popstate', pulihkan)
+  }, [hariIni])
+
+  function pindahHari(berikut: string) {
+    if (berikut === hariTampil) return
+    setHariTampil(berikut)
+    window.history.pushState(
+      window.history.state,
+      '',
+      tautanHariIni(h.id, berikut, hariIni),
+    )
+  }
 
   useEffect(() => {
     const selisih = waktuAwal - Date.now()
@@ -191,15 +217,15 @@ export function LayarHariIni({
     }),
   }
   const tertunda = menyimpan ? 0 : entriTertunda(antrean, pengguna).length
-  const terbuka = bisaDiisi(hari, hariIni, h.bolehMundur)
-  const r = ringkasHari(data, hari)
-  const hij = hijriah(hari, h)
+  const terbuka = bisaDiisi(hariTampil, hariIni, h.bolehMundur)
+  const r = ringkasHari(data, hariTampil)
+  const hij = hijriah(hariTampil, h)
   const ramadhan = hij.bulan === 9
   const w = infoWaktu(new Date(waktu), h, ramadhan, r.udzur)
-  const malam = hari === hariIni && w.malam
+  const malam = hariTampil === hariIni && w.malam
   const kemarin = tambahHari(hariIni, -1)
   const hijKemarin = hijriah(kemarin, h)
-  const daftar = daftarUntukHari(data.daftar, hari, h.geserBulan)
+  const daftar = daftarUntukHari(data.daftar, hariTampil, h.geserBulan)
   const host = sebutanHost(data.host)
   const adaHostLain = data.host.some((x) => !x.saya)
   const gugur = r.semua.filter((a) => r.udzur && a.gugurSaatUdzur)
@@ -211,28 +237,34 @@ export function LayarHariIni({
     (a) => a.jenis === 'bulanan' && !(r.udzur && a.gugurSaatUdzur),
   )
   const jumlah = r.harian.filter((a) => a.jenis === 'jumlah')
-  const awalPekan = kunciPekan(hari)
-  const bulan = hariBulan(hari, h.geserBulan)
+  const awalPekan = kunciPekan(hariTampil)
+  const bulan = hariBulan(hariTampil, h.geserBulan)
 
   function ubahAmalan(a: Amalan, kode: KodeIsian | null) {
-    if (!terbuka || !amalanBerlaku(a, hari)) return
+    if (!terbuka || !amalanBerlaku(a, hariTampil)) return
     simpan(
       {
         jenis: 'isian',
         amalanId: a.id,
-        hari,
-        nilai: kode === null ? null : buatIsian(a, hari, kode),
+        hari: hariTampil,
+        nilai: kode === null ? null : buatIsian(a, hariTampil, kode),
       },
-      { aksi: 'isian', halaqahId: h.id, amalanId: a.id, hari, kode },
+      {
+        aksi: 'isian',
+        halaqahId: h.id,
+        amalanId: a.id,
+        hari: hariTampil,
+        kode,
+      },
     )
   }
 
   function barisPeriode(a: Amalan) {
-    const kunci = kunciPeriode(a, hari, h.geserBulan)
+    const kunci = kunciPeriode(a, hariTampil, h.geserBulan)
     const angka =
       data.periode.find((p) => p.amalanId === a.id && p.kunci === kunci)
         ?.angka ?? 0
-    const bisa = terbuka && amalanBerlaku(a, hari)
+    const bisa = terbuka && amalanBerlaku(a, hariTampil)
     return (
       <div
         key={a.id}
@@ -262,7 +294,7 @@ export function LayarHariIni({
                   aksi: 'periode',
                   halaqahId: h.id,
                   amalanId: a.id,
-                  hari,
+                  hari: hariTampil,
                   angka: n,
                 },
               )
@@ -292,7 +324,7 @@ export function LayarHariIni({
     >
       <LangitHeader
         data={data}
-        hari={hari}
+        hari={hariTampil}
         namaProfil={namaProfil}
         langit={w.langit}
         malam={malam}
@@ -301,7 +333,7 @@ export function LayarHariIni({
         terpenuhi={r.terpenuhi}
       />
 
-      {ramadhan && hari === hariIni && !w.malam ? (
+      {ramadhan && hariTampil === hariIni && !w.malam ? (
         <div className="flex items-center justify-between gap-3 bg-amber px-4 py-3 text-[#14213d]">
           <span>
             <span className="fn block">Menuju maghrib</span>
@@ -368,13 +400,17 @@ export function LayarHariIni({
                 <p className="fn text-sek">
                   {ramadhan
                     ? `Tarawih malam ini masuk ke ${hij.tanggal} Ramadhan. Ifthor dan amalan siang tadi dicatat di ${labelPendekHijriah(kemarin, h.geserBulan)}.`
-                    : `Amalan malam ini masuk ke ${labelPendekHijriah(hari, h.geserBulan)}. Amalan siang tadi ada di hari sebelumnya.`}
+                    : `Amalan malam ini masuk ke ${labelPendekHijriah(hariTampil, h.geserBulan)}. Amalan siang tadi ada di hari sebelumnya.`}
                 </p>
               </div>
             </div>
             <Link
               href={tautanHariIni(h.id, kemarin, hariIni)}
               scroll={false}
+              onClick={(event) => {
+                event.preventDefault()
+                pindahHari(kemarin)
+              }}
               className="bd flex min-h-[var(--sentuh)] items-center justify-between px-4 py-2 text-tint"
             >
               {bisaDiisi(kemarin, hariIni, h.bolehMundur)
@@ -387,14 +423,23 @@ export function LayarHariIni({
         </div>
       ) : null}
 
-      <StripHari data={data} hari={hari} hariIni={hariIni} />
+      <StripHari
+        data={data}
+        hari={hariTampil}
+        hariIni={hariIni}
+        onPilih={pindahHari}
+      />
 
-      {hari !== hariIni ? (
+      {hariTampil !== hariIni ? (
         <div className="mx-4 mt-2 flex items-center justify-between gap-3 px-1">
           <p className="fn text-sek">Kamu sedang melihat {labelHijriah(hij)}</p>
           <Link
             href={tautanHariIni(h.id)}
             scroll={false}
+            onClick={(event) => {
+              event.preventDefault()
+              pindahHari(hariIni)
+            }}
             className="fn inline-flex min-h-[var(--sentuh)] shrink-0 items-center font-semibold text-tint"
           >
             Kembali ke hari ini
@@ -437,8 +482,8 @@ export function LayarHariIni({
               disabled={!terbuka}
               onChange={(aktif) =>
                 simpan(
-                  { jenis: 'udzur', hari, aktif },
-                  { aksi: 'udzur', halaqahId: h.id, hari, aktif },
+                  { jenis: 'udzur', hari: hariTampil, aktif },
+                  { aksi: 'udzur', halaqahId: h.id, hari: hariTampil, aktif },
                   aktif
                     ? 'Ditandai udzur. Amalan bertanda tidak dihitung'
                     : undefined,
@@ -455,12 +500,12 @@ export function LayarHariIni({
               key={a.id}
               amalan={a}
               isian={data.isian.find(
-                (i) => i.amalanId === a.id && i.hari === hari,
+                (i) => i.amalanId === a.id && i.hari === hariTampil,
               )}
-              terkunci={!terbuka || !amalanBerlaku(a, hari)}
+              terkunci={!terbuka || !amalanBerlaku(a, hariTampil)}
               pekanan={
                 a.targetSepekan
-                  ? hitungPekan(data.isian, a.id, hari, hariIni)
+                  ? hitungPekan(data.isian, a.id, hariTampil, hariIni)
                   : undefined
               }
               onUbah={(kode) => ubahAmalan(a, kode)}
@@ -524,7 +569,7 @@ export function LayarHariIni({
           >
             {bulanan.map(barisPeriode)}
             {jumlah.map((a) => {
-              const total = totalBulan(data, a, hari, hariIni)
+              const total = totalBulan(data, a, hariTampil, hariIni)
               return (
                 <div
                   key={a.id}
