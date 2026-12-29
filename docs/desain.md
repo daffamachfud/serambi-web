@@ -246,18 +246,18 @@ Satu baris per amalan di Raport bulan:
 
 ### 3.8 RakRewind dan RewindStory
 
-Rak di bagian atas Raport: kartu 150 x 112 px, bulan terbaru di kiri. Kartu bulan selesai berwarna penuh dengan bulan besar menyembul di kanan. Kartu bulan berjalan berlatar `--isi`: "Rajab, 16 hari lagi" dengan LingkarHari.
+Rak di bagian atas Raport: kartu 150 x 112 px, bulan terbaru di kiri. Kartu bulan selesai berwarna penuh dengan bulan besar menyembul di kanan. Kartu bulan berjalan ada paling kiri, berlatar `--isi`: "Rajab, 16 hari lagi", rata-rata sementara, dan LingkarHari. Rak memuat paling banyak 12 bulan selesai yang ada isiannya. Bulan yang lebih lama dibuka lewat tab Bulan.
 
 Warna kartu rewind bergiliran per bulan: biru (#2C3F63 / #46587E / #F5F1E8), bata (#7A3E22 / #A85A35 / #F6E3CB), hijau (#3B5244 / #5B7A66 / #E7ECE7). Ramadhan selalu malam (#0B1222 / #26324E / #F6D9A2) dengan aksen amber.
 
-RewindStory adalah lembar penuh layar dengan empat halaman. Ketuk kanan untuk maju, ketuk kiri untuk mundur. Di atas ada garis kemajuan dan tombol tutup. Di bawah ada tombol amber "Bagikan ke status WA".
+RewindStory adalah lembar penuh layar dengan empat halaman. Ketuk kanan untuk maju, ketuk kiri untuk mundur. Di atas ada garis kemajuan dan tombol tutup. Di bawah ada tombol amber "Bagikan ke status WA". Tombol itu membuat gambar 1080 x 1920 dari halaman yang sedang dibuka di perangkat pengguna, lalu membuka lembar bagikan bawaan HP. Kalau peramban tidak mendukung, gambarnya diunduh.
 
-1. Nama halaqah, "Rewind Jumadil Akhir 1448" (atau "Ramadhanmu"), rata-rata besar "96%", jumlah hari, naik atau turun dibanding bulan sebelumnya.
+1. Nama halaqah, "Rewind Jumadil Akhir 1448" (atau "Ramadhanmu"), rata-rata besar "96%", jumlah hari, naik atau turun dibanding bulan sebelumnya. Jumlah hari udzur tidak ditulis karena halaman ini dibagikan.
 2. Paling konsisten dan Bisa ditingkatkan.
-3. Dalam angka: total lembar tilawah dan perkiraan juz, jumlah hari dhuha penuh, rata-rata rakaat rawatib.
+3. Dalam angka: total amalan jenis jumlah (paling banyak dua, lembar ditambah perkiraan juz), jumlah hari penuh dhuha atau amalan dengan hari penuh terbanyak, dan rata-rata grup berbobot seperti rakaat rawatib.
 4. Catatan plus: jumlah plus, kalimat "Dicatat sebagai plus, tidak menambah persen", lalu batang singkat 6 amalan teratas.
 
-Rewind bulan muncul di Hari ini saat maghrib di hari terakhir bulan, lalu tersimpan di rak. Rewind Ramadhan muncul 1 Syawal.
+Rewind bulan muncul di Hari ini saat maghrib di hari terakhir bulan, lalu tersimpan di rak. Kartunya tampil di Hari ini pada tanggal 1 sampai 3 bulan berikutnya. Rewind Ramadhan muncul 1 Syawal. Angkanya dihitung saat dibuka, jadi isi mundur setelah bulan selesai tetap ikut.
 
 ### 3.9 Editor amalan (host)
 
@@ -293,20 +293,26 @@ Hari terkunci: grup dengan ikon gembok, "Hari ini sudah terkunci", "[Sebutan] me
 
 Judul besar "Raport", RakRewind, segmented Hari, Pekan, Bulan, Tahun.
 
+Tab dan periode disimpan di alamat halaman (`tampil`, `periode`), jadi tombol kembali mengikuti pilihan sebelumnya. Tab awal Bulan. Kalau pengguna mengisi di beberapa halaqah, ada chip pilihan halaqah di atas.
+
+Angka memakai nilai yang tersimpan. Hari berjalan yang belum diisi dihitung 0%, sama dengan Pantau. Hari sebelum bergabung tidak dihitung. Saat udzur, amalan yang gugur tidak dihitung dan amalan lain tetap dihitung.
+
 - **Hari**: sepuluh hari terakhir, setiap baris berisi tanggal Hijriah, persen, dan batang kecil. Ketuk untuk membuka hari itu di Hari ini.
 - **Pekan**: navigasi pekan, tabel amalan x 7 hari dengan sel bulat (penuh terisi, sebagian setengah, tidak berarsir, kosong bergaris, udzur garis datar), rata-rata pekan, amalan pekanan.
-- **Bulan**: navigasi bulan, KalenderBulan, tiga angka (rata-rata, hari terisi, dari bulan lalu), BatangRekap per amalan, tombol "Lihat rewind [bulan]" (sebelum bulan selesai: "Rewind [bulan] terbit saat maghrib di hari terakhir").
-- **Tahun**: 12 bulan Hijriah dengan persen dan batang. Ramadhan diberi ikon bulan. Catatan: "Raport tahunan lengkap terbit setelah Zulhijah 1448 selesai."
+- **Bulan**: navigasi bulan, KalenderBulan, tiga angka (rata-rata, hari terisi, dari bulan lalu), BatangRekap per amalan, tombol "Lihat rewind [bulan]" (sebelum bulan selesai diganti teks "Rewind [bulan] terbit saat maghrib di hari terakhir").
+- **Tahun**: 12 bulan Hijriah dengan persen dan batang. Ramadhan diberi ikon bulan. Ketuk satu bulan untuk membuka tab Bulan. Catatan: "Raport tahunan lengkap terbit setelah Zulhijah 1448 selesai. Bulan sebelum kamu bergabung tidak dihitung."
 
 ### 4.3 Pantau (host)
 
 Judul besar "Pantau". Kotak tiga angka: isi hari ini (contoh 6/16), jumlah halaqah, perlu disapa. Tanggal Hijriah dengan bulan kecil. Grup "Halaqah yang kamu pegang": emblem, nama, "Murabbi, 4 dari 9 isi hari ini, pekan ini 57%", lencana amber "1 baru" kalau ada permintaan. Grup "Perlu disapa": avatar, nama, "Haizum, belum isi 3 hari" (merah).
 
+Rekap dibuka dari Pantau atau dari profil halaqah, di `/pantau/[id]`. Mengetuk anggota membuka halaman `/pantau/[id]/[orang]`, bukan lembar, supaya tombol kembali tetap bekerja. "Sapa lewat WhatsApp" membuka WhatsApp dengan pesan siap kirim, lalu host memilih kontaknya. Nomor WA anggota tidak ditampilkan ke host.
+
 ### 4.4 Kelola halaqah (host)
 
 Judul besar nama halaqah, subjudul "9 anggota, tiap Rabu 19.30, halaqah tertutup". Segmented: Rekap, Anggota, Amalan, Kalender.
 
-- **Rekap**: segmented Hari ini, Pekan, Bulan. Tiga angka. Daftar anggota dengan persen dan batang. Catatan: "Persentase hanya terlihat oleh host." Tombol "Rekap ke grup WA" (bawaan tanpa angka per orang).
+- **Rekap**: segmented Hari ini, Pekan, Bulan. Tiga angka. Daftar anggota dengan persen dan batang. Catatan: "Persentase hanya terlihat oleh host." Tombol "Rekap ke grup WA" membuka WhatsApp dengan ringkasan halaqah: jumlah yang sudah isi hari ini dan rata-rata halaqah untuk rentang yang dipilih, tanpa nama dan tanpa angka per orang.
 - **Anggota**: permintaan menunggu (Terima, Tolak), daftar host dengan sebutan, daftar anggota. Ketuk anggota membuka lembar: ringkasan pekan dan bulan, tabel 7 hari, catatan host, kolom catatan baru ("Terbaca oleh semua host Haizum. Raka tidak bisa membacanya."), tombol "Sapa lewat WhatsApp". Baris "Undang lewat tautan" dan "Ajak host lain".
 - **Amalan**: segmented daftar (Harian, Pemanasan, Ramadhan), daftar amalan dengan jenisnya, Tambah amalan, baris "Ambil dari contoh" (kalau daftar kosong: "Mulai dari contoh amalan" dengan subjudul "Pilih satu per satu, lalu ubah sesukamu"), Tambah daftar musiman, Hapus daftar (khusus musiman), grup Pengaturan (Pengingat harian, Boleh isi mundur, Sebutanmu, switch Ikut mengisi yaumiyyah).
 - **Kalender**: Acuan, segmented Mundur 1 hari, Sesuai acuan, Maju 1 hari, pratinjau (Hari ini, 1 Ramadhan, Hari berganti saat maghrib pukul sekian), pilihan Tampil (Publik, Tertutup, Tersembunyi), pilihan Untuk (Ikhwan, Akhwat, Campur). Mengubah Untuk ditolak kalau masih ada anggota yang tidak sesuai.
@@ -322,7 +328,7 @@ Judul besar nama halaqah, subjudul "9 anggota, tiap Rabu 19.30, halaqah tertutup
 
 ### 4.6 Masuk
 
-Logo Serambi, satu kalimat, tombol "Lanjut dengan Google", tombol sekunder "Pakai kode email". Setelah masuk pertama kali: isi nama, pilih Ikhwan atau Akhwat, dan nomor WA (opsional, tanpa verifikasi OTP). Pilihan jenis bisa diubah nanti di Profil, kecuali masih anggota halaqah yang tidak sesuai jenis baru. OTP WhatsApp tidak ada di v1.
+Logo Serambi, satu kalimat, tombol "Masuk dengan email", lalu tombol "Lanjut dengan Google" bergaya tombol Google dengan logo G. Setelah masuk pertama kali: isi nama, pilih Ikhwan atau Akhwat, dan nomor WA (opsional, tanpa verifikasi OTP). Pilihan jenis bisa diubah nanti di Profil, kecuali masih anggota halaqah yang tidak sesuai jenis baru. OTP WhatsApp tidak ada di v1.
 
 ---
 
