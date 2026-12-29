@@ -1,22 +1,19 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
+import { FaseBulan } from '@/components/halaqah/FaseBulan'
 import { bersihkanPerangkat } from '@/components/offline/antrean'
 import { Button } from '@/components/ui/Button'
 import { Group } from '@/components/ui/Group'
-import { TombolGoogle } from '@/components/ui/TombolGoogle'
 import { useToast } from '@/components/ui/Toast'
 import { emailSah, rapikanEmail } from '@/lib/auth/email'
 import { JEDA_KIRIM_ULANG, sisaJeda } from '@/lib/auth/jeda-otp'
-import {
-  kirimKodeEmail,
-  masukDenganGoogle,
-  verifikasiKodeEmail,
-} from '@/server/actions/masuk'
+import type { SuasanaLangit } from '@/lib/domain/hari-ini'
+import { kirimKodeEmail, verifikasiKodeEmail } from '@/server/actions/masuk'
 import { KepalaMasuk } from './KepalaMasuk'
 import { KolomKode } from './KolomKode'
 
-type Langkah = 'awal' | 'email' | 'kode' | 'google'
+type Langkah = 'awal' | 'email' | 'kode'
 
 const KUNCI_JEDA = 'serambi-jeda-otp'
 
@@ -48,9 +45,12 @@ function sisaUntuk(email: string, sekarang = Date.now()): number {
 
 type Props = {
   lokal: boolean
+  langit: SuasanaLangit
+  tanggal: number
+  labelHijriah: string
 }
 
-export function MasukLayar({ lokal }: Props) {
+export function MasukLayar({ lokal, langit, tanggal, labelHijriah }: Props) {
   const { tampilkan } = useToast()
   const [langkah, setLangkah] = useState<Langkah>('awal')
   const [email, setEmail] = useState('')
@@ -120,28 +120,6 @@ export function MasukLayar({ lokal }: Props) {
       const hasil = await verifikasiKodeEmail({ email, kode })
       if (hasil && !hasil.ok) {
         setPesan(hasil.pesan)
-      }
-    })
-  }
-
-  function google() {
-    if (lokal) {
-      setLangkah('google')
-      return
-    }
-    mulai(async () => {
-      const hasil = await masukDenganGoogle()
-      if (hasil && !hasil.ok) {
-        tampilkan(hasil.pesan)
-      }
-    })
-  }
-
-  function googleLokal() {
-    mulai(async () => {
-      const hasil = await masukDenganGoogle()
-      if (hasil && !hasil.ok) {
-        tampilkan(hasil.pesan)
       }
     })
   }
@@ -339,47 +317,75 @@ export function MasukLayar({ lokal }: Props) {
     )
   }
 
-  if (langkah === 'google') {
-    return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-bg">
-        <KepalaMasuk
-          kiri="Batal"
-          langkah="Google"
-          onKiri={() => setLangkah('awal')}
-        />
-        <div className="flex flex-1 flex-col px-4 pt-3">
-          <h1 className="t1">Masuk dengan Google</h1>
-          <p className="bd mt-3 text-sek">
-            Google asli butuh proyek Supabase. Untuk mencoba sekarang, masuk
-            dengan akun Google lokal.
-          </p>
-          <div className="mt-6">
-            <TombolGoogle disabled={pending} onClick={googleLokal}>
-              Masuk dengan akun Google lokal
-            </TombolGoogle>
-          </div>
-        </div>
-      </main>
-    )
-  }
-
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-between px-4 py-10">
-      <div className="pt-10">
-        <p className="fn text-sek">Serambi</p>
-        <h1 className="lt mt-3">Halaqah yang tenang</h1>
-        <p className="co mt-3 text-sek">Isi amalan harian bersama halaqahmu.</p>
-      </div>
-      <div className="flex flex-col gap-3 pb-6">
-        <Button
-          onClick={() => {
-            setSisaKirim(sisaUntuk(emailBersih))
-            setLangkah('email')
-          }}
+    <main
+      data-langit={langit}
+      className="flex min-h-dvh w-full flex-col"
+      style={{
+        background: 'var(--langit)',
+        color: 'var(--langit-teks)',
+      }}
+    >
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 pt-[max(2.75rem,env(safe-area-inset-top))]">
+        <p
+          className="fn text-center"
+          style={{ color: 'var(--langit-teks2)' }}
         >
-          Masuk dengan email
-        </Button>
-        <TombolGoogle disabled={pending} onClick={google} />
+          Serambi
+        </p>
+        <div className="flex flex-1 flex-col items-center justify-center pb-8">
+          <svg
+            viewBox="-72 -72 144 144"
+            className="h-[132px] w-[132px]"
+            aria-hidden
+          >
+            <FaseBulan
+              tanggal={tanggal}
+              r={56}
+              terang="var(--bulan-terang)"
+              gelap="var(--bulan-gelap)"
+            />
+          </svg>
+          <p
+            className="fn mt-8 tabular-nums"
+            style={{ color: 'var(--langit-teks2)' }}
+          >
+            {labelHijriah}
+          </p>
+          <h1 className="mt-3 max-w-[14ch] text-center text-[40px] font-extrabold leading-[1.05] tracking-[-0.04em]">
+            Catat yaumiyyah berjamaah
+          </h1>
+          <p
+            className="co mt-3 text-center"
+            style={{ color: 'var(--langit-teks2)' }}
+          >
+            Untuk ukhuwah halaqahmu.
+          </p>
+        </div>
+      </div>
+      <div aria-hidden>
+        {['g1', 'g2', 'g3'].map((garis) => (
+          <div
+            key={garis}
+            className="h-2"
+            style={{ background: `var(--${garis})` }}
+          />
+        ))}
+      </div>
+      <div
+        className="px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4"
+        style={{ background: 'var(--g3)' }}
+      >
+        <div className="mx-auto w-full max-w-lg">
+          <Button
+            onClick={() => {
+              setSisaKirim(sisaUntuk(emailBersih))
+              setLangkah('email')
+            }}
+          >
+            Masuk dengan email
+          </Button>
+        </div>
       </div>
     </main>
   )

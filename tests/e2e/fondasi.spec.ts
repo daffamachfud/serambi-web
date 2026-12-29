@@ -39,16 +39,14 @@ test('halaman masuk menampilkan fondasi tanpa OTP WhatsApp', async ({
 }) => {
   await page.goto('/masuk')
   await expect(
-    page.getByRole('heading', { name: 'Halaqah yang tenang' }),
+    page.getByRole('heading', { name: 'Catat yaumiyyah berjamaah' }),
   ).toBeVisible()
   const email = page.getByRole('button', { name: 'Masuk dengan email' })
-  const google = page.getByRole('button', { name: 'Lanjut dengan Google' })
   await expect(email).toBeVisible()
-  await expect(google).toBeVisible()
-  await expect(google.locator('svg')).toBeVisible()
-  const kotakEmail = await email.boundingBox()
-  const kotakGoogle = await google.boundingBox()
-  expect(kotakEmail?.y ?? 0).toBeLessThan(kotakGoogle?.y ?? 0)
+  await expect(
+    page.getByRole('button', { name: 'Lanjut dengan Google' }),
+  ).toHaveCount(0)
+  await expect(page.getByText('Hari mengikuti maghrib')).toHaveCount(0)
   await expect(page.getByText('OTP WhatsApp')).toHaveCount(0)
   await expect(
     page.getByRole('link', { name: 'Lihat komponen dasar' }),
@@ -61,7 +59,7 @@ test('halaman masuk menampilkan fondasi tanpa OTP WhatsApp', async ({
 test('halaman awal adalah layar masuk', async ({ page }) => {
   await page.goto('/')
   await expect(
-    page.getByRole('heading', { name: 'Halaqah yang tenang' }),
+    page.getByRole('heading', { name: 'Catat yaumiyyah berjamaah' }),
   ).toBeVisible()
   await expect(
     page.getByRole('button', { name: 'Masuk dengan email' }),
@@ -76,20 +74,17 @@ test('layar aplikasi meminta masuk dulu', async ({ page }) => {
   ).toBeVisible()
 })
 
-test('masuk dengan Google lokal membuka Hari ini', async ({ page }) => {
+test('halaman masuk tidak menampilkan login Google', async ({ page }) => {
   await page.goto('/masuk')
-  await page.getByRole('button', { name: 'Lanjut dengan Google' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Masuk dengan email' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Lanjut dengan Google' }),
+  ).toHaveCount(0)
   await expect(
     page.getByRole('heading', { name: 'Masuk dengan Google' }),
-  ).toBeVisible()
-  await page
-    .getByRole('button', { name: 'Masuk dengan akun Google lokal' })
-    .click()
-  await lengkapiProfil(page, 'Google')
-  await page.getByRole('link', { name: 'Profil' }).click()
-  await expect(page).toHaveURL(/\/profil/)
-  await expect(page.getByText('google@contoh.com')).toBeVisible()
-  await expect(page.getByText('Google', { exact: true })).toBeVisible()
+  ).toHaveCount(0)
 })
 
 test('masuk dengan email membuka Hari ini', async ({ page }) => {

@@ -328,7 +328,7 @@ Judul besar nama halaqah, subjudul "9 anggota, tiap Rabu 19.30, halaqah tertutup
 
 ### 4.6 Masuk
 
-Logo Serambi, satu kalimat, tombol "Masuk dengan email", lalu tombol "Lanjut dengan Google" bergaya tombol Google dengan logo G. Setelah masuk pertama kali: isi nama, pilih Ikhwan atau Akhwat, dan nomor WA (opsional, tanpa verifikasi OTP). Pilihan jenis bisa diubah nanti di Profil, kecuali masih anggota halaqah yang tidak sesuai jenis baru. OTP WhatsApp tidak ada di v1.
+Halaman awal adalah layar masuk. Langit mengikuti waktu, bulan sesuai tanggal Hijriah, judul "Catat yaumiyyah berjamaah", lalu tombol "Masuk dengan email". Masuk dengan Google ditutup untuk versi ini. Setelah masuk pertama kali: isi nama, pilih Ikhwan atau Akhwat, dan nomor WA (opsional, tanpa verifikasi OTP). Pilihan jenis bisa diubah nanti di Profil, kecuali masih anggota halaqah yang tidak sesuai jenis baru. OTP WhatsApp tidak ada di v1.
 
 ---
 
