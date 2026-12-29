@@ -18,11 +18,13 @@ export function StripHari({
   hari,
   hariIni,
   onPindah,
+  onPilih,
 }: {
   data: DataHariIni
   hari: string
   hariIni: string
   onPindah?: (e: React.MouseEvent<HTMLAnchorElement>) => void
+  onPilih?: (hari: string) => void
 }) {
   const daftar = Array.from({ length: 7 }, (_, i) => tambahHari(hariIni, i - 6))
   return (
@@ -46,7 +48,12 @@ export function StripHari({
             key={d}
             href={tautanHariIni(data.halaqah.id, d, hariIni)}
             scroll={false}
-            onClick={onPindah}
+            onClick={(event) => {
+              onPindah?.(event)
+              if (event.defaultPrevented || !onPilih) return
+              event.preventDefault()
+              onPilih(d)
+            }}
             aria-current={aktif ? 'date' : undefined}
             aria-label={`${labelPendekHijriah(d, data.halaqah.geserBulan)}${d === hariIni ? ', hari ini' : ''}, ${keadaan}${terbuka ? '' : ', terkunci'}`}
             className={cn(
