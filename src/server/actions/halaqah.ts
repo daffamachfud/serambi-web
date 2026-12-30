@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { z } from 'zod'
 import { contohUntuk } from '@/data/contoh-untuk'
 import { bacaProfil } from '@/lib/auth/profil'
@@ -18,6 +19,8 @@ import {
   sesuaiHalaqah,
   tujuanUndangan,
 } from '@/lib/domain/halaqah'
+import type { KabarDiterima } from '@/lib/domain/kabar'
+import { kirimEmailDiterima } from '@/lib/email/kabar'
 import { ACUAN, susunLokasi } from '@/lib/domain/pengaturan'
 import { profilLengkap } from '@/lib/domain/profil'
 
@@ -159,12 +162,23 @@ export async function putuskanPermintaan(
     .object({ id: idSchema, terima: z.boolean() })
     .safeParse({ id, terima })
   if (!p.success) return tidakSah
-  return jalankan(() =>
-    rpcHalaqah('putuskan_permintaan', {
+  return jalankan(async () => {
+    await rpcHalaqah('putuskan_permintaan', {
       gid: p.data.id,
       terima: p.data.terima,
-    }),
-  )
+    })
+    if (!p.data.terima) return
+    try {
+      const kabar = await rpcHalaqah<KabarDiterima | null>('kabar_diterima', {
+        gid: p.data.id,
+      })
+      if (kabar) {
+        after(() => kirimEmailDiterima(kabar, p.data.id).catch(() => undefined))
+      }
+    } catch {
+      // Keanggotaan sudah tersimpan, email boleh menyusul.
+    }
+  })
 }
 
 export async function buatUndangan(

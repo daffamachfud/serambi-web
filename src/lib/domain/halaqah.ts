@@ -14,6 +14,7 @@ export type RingkasHalaqah = {
   sebutan?: string | null
   ikutMengisi?: boolean
   jumlahAnggota?: number
+  jumlahPermintaan?: number
   menunggu?: boolean
   permintaanId?: string
 }
