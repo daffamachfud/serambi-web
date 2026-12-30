@@ -1,1 +1,1 @@
-Semua penulisan data lewat Server Actions di folder ini, dengan validasi Zod. `masuk.ts` mengirim kode, memeriksa kode, masuk dengan Google, dan keluar. `profil.ts` menyimpan nama, jenis akun, dan nomor WA setelah masuk pertama.
+Semua penulisan data lewat Server Actions di folder ini, dengan validasi Zod. `masuk.ts` mengirim kode, memeriksa kode, dan keluar. Masuk dengan Google ditutup untuk versi ini. `profil.ts` menyimpan nama, jenis akun, dan nomor WA setelah masuk pertama.

@@ -4,24 +4,39 @@ import { TabBar } from '@/components/ui/TabBar'
 import { bacaSesi } from '@/lib/auth/sesi'
 import { bacaHalaqahSaya } from '@/lib/db/halaqah'
 import { peranDariHalaqah } from '@/lib/domain/halaqah'
+import { jumlahPermintaanMasuk } from '@/lib/domain/kabar'
 import { kunciTab, tabAplikasi, type PeranTab } from '@/lib/domain/tab'
 
-function Menu({ peran }: { peran: PeranTab }) {
-  return <TabBar tab={kunciTab(peran).map((kunci) => tabAplikasi[kunci])} />
+function Menu({ peran, permintaan }: { peran: PeranTab; permintaan: number }) {
+  return (
+    <TabBar
+      tab={kunciTab(peran).map((kunci) => ({
+        ...tabAplikasi[kunci],
+        lencana:
+          permintaan > 0 && (kunci === 'halaqah' || kunci === 'pantau')
+            ? permintaan
+            : undefined,
+      }))}
+    />
+  )
 }
 
 const bawaan: PeranTab = { mengisi: true, host: false }
 
 async function MenuPeran() {
   let peran = bawaan
+  let permintaan = 0
   try {
     if (await bacaSesi()) {
-      peran = peranDariHalaqah(await bacaHalaqahSaya())
+      const daftar = await bacaHalaqahSaya()
+      peran = peranDariHalaqah(daftar)
+      permintaan = jumlahPermintaanMasuk(daftar)
     }
   } catch {
     peran = bawaan
+    permintaan = 0
   }
-  return <Menu peran={peran} />
+  return <Menu peran={peran} permintaan={permintaan} />
 }
 
 async function Pengirim() {

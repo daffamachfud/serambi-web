@@ -61,7 +61,16 @@ async function IsiHalaqah({
       {pegang.length > 0 ? (
         <Group judul="Halaqah yang kamu pegang">
           {pegang.map((h) => (
-            <BarisHalaqah key={h.id} h={h} subjudul={keterangan(h)} />
+            <BarisHalaqah
+              key={h.id}
+              h={h}
+              subjudul={keterangan(h)}
+              nilai={
+                (h.jumlahPermintaan ?? 0) > 0
+                  ? `${h.jumlahPermintaan} menunggu`
+                  : undefined
+              }
+            />
           ))}
         </Group>
       ) : null}

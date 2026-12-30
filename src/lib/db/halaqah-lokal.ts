@@ -234,6 +234,12 @@ export async function rpcHalaqahLokal(
             ikutMengisi: a.ikutMengisi,
             jumlahAnggota: h.anggota.filter((x) => x.aktif && x.ikutMengisi)
               .length,
+            jumlahPermintaan:
+              a.peran === 'host'
+                ? data.permintaan.filter(
+                    (p) => p.hid === h.id && p.status === 'menunggu',
+                  ).length
+                : 0,
           },
         ]
       })
@@ -447,6 +453,23 @@ export async function rpcHalaqahLokal(
       }
       p.status = args.terima ? 'diterima' : 'ditolak'
       return null
+    }
+
+    case 'kabar_diterima': {
+      const p = data.permintaan.find((x) => x.id === args.gid)
+      if (!p || !host(cari(p.hid))) {
+        return tolak('Hanya host yang bisa melihat kabar permintaan')
+      }
+      if (p.status !== 'diterima') {
+        return tolak('Permintaan ini belum diterima')
+      }
+      const h = cari(p.hid)
+      return {
+        email: p.pid.includes('@') ? p.pid : '',
+        nama: data.orang.get(p.pid)?.nama ?? 'Anggota',
+        halaqahId: h.id,
+        halaqah: h.nama,
+      }
     }
 
     case 'buat_undangan': {

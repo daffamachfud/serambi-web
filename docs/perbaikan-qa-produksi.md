@@ -17,7 +17,7 @@ OTP email sebelumnya terkirim 8 digit, sementara aplikasi hanya menerima 6 digit
 | --- | ------------------------------------------------------------ | -------------------- | --------- | ------------------ |
 | 1   | Data contoh Haizum belum ada di produksi                     | Data dan konfigurasi | Tinggi    | Terbuka            |
 | 2   | Pengingat email belum bisa dikirim                           | Konfigurasi produksi | Tinggi    | Terbuka            |
-| 3   | Layar Google menampilkan hostname Supabase                   | Konfigurasi login    | Tinggi    | Terbuka            |
+| 3   | Layar Google menampilkan hostname Supabase                   | Konfigurasi login    | Tinggi    | Ditutup sementara  |
 | 4   | Jeda kirim ulang OTP 30 detik, Auth menahan sekitar 60 detik | Kode                 | Sedang    | Diperbaiki di kode |
 | 5   | Ganti email melewati jeda kirim ulang                        | Kode                 | Sedang    | Diperbaiki di kode |
 | 6   | `/pratinjau` terbuka tanpa login                             | Kode                 | Sedang    | Diperbaiki di kode |
@@ -80,21 +80,16 @@ Jangan menaruh nilai rahasia di git atau di dokumen ini.
 ## 3. Layar Google menampilkan hostname Supabase
 
 **Prioritas:** tinggi
+**Status:** ditutup sementara
 
 **Yang terlihat**
 Setelah **Lanjut dengan Google**, layar Google menulis “Lanjutkan ke `fprbolotvfmtrcjvotxl.supabase.co`”.
 
-**Yang diharapkan**
-Pengguna melihat nama Serambi, atau domain aplikasi, saat masuk dengan Google.
+**Keputusan sekarang**
+Untuk versi master ini, masuk dengan Google ditutup. Tombolnya tidak tampil di halaman awal, dan `/auth/callback` tidak menyelesaikan login Google.
 
-**Yang perlu disesuaikan**
-
-1. Di Google Cloud, lengkapi layar persetujuan OAuth: nama aplikasi Serambi, logo, dan domain resmi.
-2. Di Supabase Auth produksi, pakai custom domain Auth kalau sudah tersedia, supaya redirect tidak menampilkan hostname proyek.
-3. Pastikan redirect Google dan Supabase tetap mengarah ke `https://serambi-web.vercel.app/auth/callback`.
-4. Uji ulang sampai layar Google tidak menampilkan hostname `supabase.co`.
-
-Login Google penuh belum selesai di uji ini. Setelah merek layar beres, uji masuk Google sampai masuk aplikasi.
+**Kalau Google dibuka lagi**
+Pengguna perlu melihat nama Serambi, atau domain aplikasi, saat masuk dengan Google. Itu baru bisa setelah merek layar Google dan domain Auth dirapikan.
 
 ---
 
@@ -205,7 +200,7 @@ Uji produksi memakai satu akun Gmail. Alur berikut perlu akun kedua.
 4. Host melihat persen anggota. Keterangan udzur hanya terlihat oleh pemiliknya.
 5. Catatan host tidak bisa dibaca anggota yang dicatat.
 6. Akun ikhwan tidak melihat halaqah akhwat, dan sebaliknya.
-7. Login Google sampai masuk aplikasi, termasuk akun yang sudah punya profil.
+7. Login Google ditutup untuk versi ini. Uji ini ditunda sampai Google dibuka lagi.
 
 Lakukan uji ini setelah data Haizum ada di produksi, supaya pencarian dan filter jenis ikut tercek.
 
@@ -226,7 +221,7 @@ Hapus atau arsipkan setelah tidak dipakai lagi, supaya tidak tercampur dengan ha
 
 1. Seed data Haizum di produksi.
 2. Aktifkan pengingat email produksi.
-3. Rapikan merek layar login Google.
+3. Masuk dengan Google sudah ditutup untuk versi ini. Merek layar Google ditunda sampai Google dibuka lagi.
 4. Samakan jeda OTP, termasuk ganti email.
 5. Tutup `/pratinjau` di produksi.
 6. Tambahkan favicon.
