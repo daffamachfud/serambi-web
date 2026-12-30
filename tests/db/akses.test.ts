@@ -237,9 +237,9 @@ beforeAll(async () => {
     $$;
     grant usage on schema public, auth to anon, authenticated;
     grant execute on function auth.uid() to anon, authenticated;
-    insert into auth.users (id, raw_user_meta_data) values
-      ('${lama}', '{"nama":"Akun lama","jenis":"ikhwan"}'),
-      ('${baru}', '{}');
+    insert into auth.users (id, email, raw_user_meta_data) values
+      ('${lama}', 'lama@contoh.com', '{"nama":"Akun lama","jenis":"ikhwan"}'),
+      ('${baru}', 'baru@contoh.com', '{}');
   `)
 
   const migrasi = path.join(process.cwd(), 'supabase/migrations')
@@ -1021,6 +1021,11 @@ describe('akses database', () => {
     expect(anggota.sudahIsi).toBe(2)
 
     await sebagai(hanif)
+    const daftarHost = (await q('select public.daftar_halaqah_saya() as d'))[0]
+      ?.d as { id: string; jumlahPermintaan?: number }[]
+    expect(
+      daftarHost.find((h) => h.id === haizum)?.jumlahPermintaan,
+    ).toBeGreaterThan(0)
     const host = (
       await q(`select public.detail_halaqah('${haizum}', '${hari}') as d`)
     )[0]?.d as Record<string, unknown>
@@ -1064,8 +1069,18 @@ describe('akses database', () => {
       const diterima = await minta()
       await sebagai(hanif)
       await q(`select public.putuskan_permintaan('${diterima}', true)`)
+      const kabar = (
+        await q(`select public.kabar_diterima('${diterima}') as d`)
+      )[0]?.d as { email: string; halaqahId: string }
+      expect(kabar.email).toBe('baru@contoh.com')
+      expect(kabar.halaqahId).toBe(haizum)
+      await ditolak(
+        `select public.kabar_diterima('${ditolakId}')`,
+        /belum diterima/,
+      )
 
       await sebagai(baru)
+      await ditolak(`select public.kabar_diterima('${diterima}')`, /Hanya host/)
       expect(
         await q(`select public.is_anggota('${haizum}') as anggota`),
       ).toEqual([{ anggota: true }])

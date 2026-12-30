@@ -82,7 +82,12 @@ test('host membuka halaqah, menerima anggota, dan mengundang lewat tautan', asyn
     await anggota.getByRole('button', { name: 'Kirim permintaan' }).click()
     await expect(anggota.getByText('Menunggu persetujuan')).toBeVisible()
 
-    await page.reload()
+    await page.goto('/halaqah')
+    await expect(
+      page.getByRole('link', { name: 'Halaqah, 1 permintaan menunggu' }),
+    ).toBeVisible()
+    await expect(page.getByText('1 menunggu')).toBeVisible()
+    await page.goto(detail)
     await expect(page.getByText('Assalamualaikum, saya Bilal')).toBeVisible()
     await page.getByRole('button', { name: 'Terima Bilal' }).click()
     await expect(
